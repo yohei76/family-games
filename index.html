@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>family-games ― ブラウザで遊べる無料ゲーム</title>
+<meta name="description" content="インストールも登録もいらない、ブラウザで遊べる無料ゲーム集。迷路・英単語・対戦アクション・ブロックアクション。">
+<style>
+  :root { --text: #1f2933; --muted: #5f6b7a; --line: #e3e7ec; --bg: #f7f8fa; --accent: #ff7a2f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+         color: var(--text); background: var(--bg); line-height: 1.7; }
+  header { padding: 40px 20px 24px; text-align: center; }
+  h1 { margin: 0 0 6px; font-size: 28px; }
+  header p { margin: 0; color: var(--muted); }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px;
+         display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: 1px solid var(--line); }
+  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  h2 { margin: 0; font-size: 18px; }
+  .tag { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 8px; margin-right: 4px; }
+  .desc { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .play { background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; padding: 8px 18px; border-radius: 10px; }
+  .play:hover { filter: brightness(1.05); }
+  .colab { color: var(--muted); text-decoration: none; padding: 8px 4px; font-size: 14px; }
+  .colab:hover { text-decoration: underline; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 20px 32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>family-games</h1>
+  <p>インストールも登録もいらない、ブラウザで遊べる無料ゲーム集</p>
+</header>
+<main>
+  <article class="card">
+    <img src="skill_meiro/top.png" alt="スキルめいろ だいぼうけん のタイトル画面">
+    <div class="body">
+      <h2>スキルめいろ だいぼうけん</h2>
+      <div><span class="tag">迷路</span><span class="tag">小学校低学年</span><span class="tag">スマホ・タブレット可</span></div>
+      <p class="desc">制限時間3分で迷路のゴールをめざす。クリアするたびに新しいスキルが手に入る、5つの世界の冒険。</p>
+      <div class="actions"><a class="play" href="skill_meiro/">あそぶ</a>
+        <a class="colab" href="https://colab.research.google.com/github/yohei76/family-games/blob/main/skill_meiro/skill_meiro.ipynb">Google Colab で開く</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <img src="eitan_quest/top.png" alt="えいたんクエスト のタイトル画面">
+    <div class="body">
+      <h2>えいたんクエスト</h2>
+      <div><span class="tag">英単語</span><span class="tag">小学生</span></div>
+      <p class="desc">1回3分、7つのチャレンジで英単語を「きいて・いって・えらんで・うって」覚える。全120語。</p>
+      <div class="actions"><a class="play" href="eitan_quest/">あそぶ</a>
+        <a class="colab" href="https://colab.research.google.com/github/yohei76/family-games/blob/main/eitan_quest/eitan_quest.ipynb">Google Colab で開く</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <img src="smash_stationery/top.png" alt="文房具大乱闘 スマッシュ・ステーショナリー のタイトル画面">
+    <div class="body">
+      <h2>文房具大乱闘 スマッシュ・ステーショナリー</h2>
+      <div><span class="tag">対戦アクション</span><span class="tag">CPU戦・2人対戦</span><span class="tag">パソコン向け</span></div>
+      <p class="desc">ホッチキスや消しゴムたちがぶつかり合う。相手をステージの外へふっ飛ばしたら勝ち。</p>
+      <div class="actions"><a class="play" href="smash_stationery/">あそぶ</a>
+        <a class="colab" href="https://colab.research.google.com/github/yohei76/family-games/blob/main/smash_stationery/smash_stationery.ipynb">Google Colab で開く</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <img src="block_impact/top.png" alt="ブロック・インパクト！ のタイトル画面">
+    <div class="body">
+      <h2>ブロック・インパクト！</h2>
+      <div><span class="tag">3Dブロックアクション</span><span class="tag">パソコン向け</span></div>
+      <p class="desc">ブロックの星をこわして、つくって、宇宙と火星へ。乗り物とボスのスカウトもある冒険。</p>
+      <div class="actions"><a class="play" href="block_impact/">あそぶ</a>
+        <a class="colab" href="https://colab.research.google.com/github/yohei76/family-games/blob/main/block_impact/block_impact.ipynb">Google Colab で開く</a></div>
+    </div>
+  </article>
+</main>
+<footer>
+  進み具合は、遊んでいるブラウザの中だけに保存されます（外部には送信しません）。
+</footer>
+</body>
+</html>

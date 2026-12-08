@@ -1,0 +1,20 @@
+# family-games
+
+インストールも登録もいらない、ブラウザで遊べる無料ゲーム集です。
+
+**遊ぶ: https://yohei76.github.io/family-games/**
+
+| ゲーム | 遊ぶ | Google Colab |
+|---|---|---|
+| スキルめいろ だいぼうけん（迷路・小学校低学年） | [あそぶ](https://yohei76.github.io/family-games/skill_meiro/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/skill_meiro/skill_meiro.ipynb) |
+| えいたんクエスト（英単語・小学生） | [あそぶ](https://yohei76.github.io/family-games/eitan_quest/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/eitan_quest/eitan_quest.ipynb) |
+| 文房具大乱闘 スマッシュ・ステーショナリー（対戦アクション） | [あそぶ](https://yohei76.github.io/family-games/smash_stationery/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/smash_stationery/smash_stationery.ipynb) |
+| ブロック・インパクト！（3Dブロックアクション・パソコン向け） | [あそぶ](https://yohei76.github.io/family-games/block_impact/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/block_impact/block_impact.ipynb) |
+
+## Google Colab で遊ぶには
+
+「Colab で開く」からノートブックを開き、セルを実行（▶）するとゲームが表示されます。Google アカウントでのログインが必要です。
+
+## しくみ
+
+各ゲームは HTML 1ファイルで動き、外部のサーバーやライブラリを使いません。進み具合は遊んでいるブラウザの localStorage にだけ保存されます。
