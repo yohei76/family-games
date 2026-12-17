@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>佐渡ブロック島 〜佐渡まるごと〜</title>
 <style>
 html,body{margin:0;height:100%;background:#0d1520;overflow:hidden;font-family:Meiryo,"Hiragino Sans",Arial,sans-serif;color:#fff;user-select:none}
@@ -64,6 +64,40 @@ html,body{margin:0;height:100%;background:#0d1520;overflow:hidden;font-family:Me
 #tfxIcon{position:absolute;top:40%;left:-15%;font-size:90px;line-height:1}#tfxText{position:absolute;left:0;right:0;top:18%;text-align:center;font-size:clamp(20px,4vw,36px);font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 #tfxSub{position:absolute;left:0;right:0;top:calc(18% + 54px);text-align:center;font-size:15px;color:#fff;text-shadow:0 2px 2px rgba(0,0,0,.4)}@keyframes tfxFly{from{left:-15%}to{left:105%}}
 .row .bk{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;box-shadow:inset -2px -2px 0 rgba(0,0,0,.3)}.row .emp{color:#6c7a8a}#shopNote{color:#9aa8b8;font-size:12px}
+/* ===== スマホ・タブレット（body.touch のときだけ） ===== */
+#touch,#tmenu,#mapClose,.sp{display:none}
+.touch{position:fixed;inset:0;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--hb:60px}
+.touch #c{touch-action:none}.touch .pc,.touch .pcs,.touch #help,.touch #left,.touch #stat small,.touch #barW,.touch .slot .k,.touch .slot .nm{display:none}.touch .sp{display:table}
+.touch #touch{display:block}.touch #touch>*{position:absolute}
+.tb{display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(10,18,30,.5);color:#fff;font:700 13px Meiryo,"Hiragino Sans",sans-serif;padding:0;touch-action:none;text-shadow:0 1px 2px #000}.tb.on{background:rgba(255,210,60,.65)}
+#tStick{left:0;bottom:calc(var(--hb) + var(--sb));width:46%;height:46%;touch-action:none}
+#tBase{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;background:rgba(10,18,30,.35);border:2px solid rgba(255,255,255,.4);box-sizing:border-box;left:calc(76px + var(--sl));bottom:14px;margin-bottom:0}
+#tKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(255,255,255,.6)}
+#tBtns{right:calc(10px + var(--sr));bottom:calc(var(--hb) + 12px + var(--sb));width:160px;height:150px;pointer-events:none}#tBtns .tb{position:absolute;pointer-events:auto}
+#tDig{right:0;bottom:0;width:80px;height:80px;font-size:16px;background:rgba(196,48,43,.6)}#tJump{right:88px;bottom:0;width:66px;height:66px}#tUse{right:4px;bottom:88px;width:60px;height:60px}#tPow{right:78px;bottom:82px;width:60px;height:60px;font-size:11.5px;line-height:1.25}#tDown{right:88px;bottom:0;width:66px;height:66px;display:none}
+.flying #tDown{display:flex}.flying #tJump{right:78px;bottom:82px;width:60px;height:60px}.flying #tPow,.flying #tUse,.driving #tJump,.driving #tPow,.driving #tUse,.driving #tDig{display:none}
+#tTop{left:calc(8px + var(--sl));top:calc(64px + var(--st));display:flex;gap:6px}#tTop .tb{border-radius:9px;min-width:56px;height:38px;padding:0 8px;font-size:12.5px}
+.touch #stat{left:calc(8px + var(--sl));top:calc(8px + var(--st));width:auto;max-width:calc(100% - 132px);padding:4px 9px}.touch #num{font-size:15px;line-height:1.2}.touch #money{gap:8px;margin-top:0;flex-wrap:wrap}.touch #coins{font-size:13px}.touch #bagV,.touch #visits{font-size:10px}.touch #visits{display:none}
+.touch #side{right:calc(8px + var(--sr));top:calc(8px + var(--st));width:96px}.touch #map{width:96px;height:96px}.touch #side .mini{font-size:10px;padding:3px 6px 0;border-bottom:3px solid transparent;max-height:24px;overflow:hidden}.touch #place{font-size:11px;margin:2px 0}
+.touch #hotbar{bottom:calc(6px + var(--sb));gap:2px;pointer-events:auto}.touch .slot{width:min(44px,calc((100vw - 34px)/10 - 2px));height:44px;box-sizing:border-box;border-width:1.5px;border-radius:6px}.touch .slot .ic{font-size:20px}.touch .slot .bk{width:20px;height:20px}.touch .slot .n{font-size:10px;right:2px}
+.touch #selName{bottom:calc(52px + var(--sb));font-size:11px;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+.touch #prompt{pointer-events:auto;touch-action:none;bottom:calc(var(--hb) + 226px + var(--sb));background:#ffd23c;color:#3a2600;border:2px solid #fff;padding:11px 18px;font-size:15px;max-width:74vw;text-align:center;box-sizing:border-box}
+.touch #compass{top:calc(108px + var(--st));left:calc(8px + var(--sl));transform:none;font-size:11.5px;padding:2px 9px}.touch #arrow{font-size:18px}
+.touch #toast{top:calc(196px + var(--st));max-width:none;width:max-content;max-width:86vw;box-sizing:border-box;font-size:12.5px}.touch #say{bottom:auto;top:calc(244px + var(--st));max-width:80vw;font-size:12.5px;box-sizing:border-box}
+.touch #ep{left:calc(8px + var(--sl));top:calc(144px + var(--st));width:min(340px,calc(100vw - 16px));box-sizing:border-box;font-size:12.5px;z-index:2}.touch #earth{right:calc(8px + var(--sr));top:calc(190px + var(--st));width:150px;height:116px}
+.touch #charge{bottom:calc(var(--hb) + 170px + var(--sb))}
+.touch #dash{bottom:calc(var(--hb) + 164px + var(--sb));min-width:96px;padding:3px 8px}.touch #dash.cockpit{bottom:0;padding:8px 0 10px}.touch #dash.cockpit #dashSpd{font-size:32px}.touch #dash.cockpit #dashWheel{width:120px;height:120px;border-width:13px;margin:-8px auto -50px}.touch.driving #hotbar,.touch.driving #selName{display:none}
+.touch #start{padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(10px + var(--sb)) calc(12px + var(--sl));display:flex;align-items:flex-start;touch-action:pan-y;-webkit-overflow-scrolling:touch}.touch #card{display:flex;flex-direction:column;margin:auto;padding:14px 16px}.touch #card h1{font-size:21px;order:-3}.touch #cont,.touch #go{order:-2;margin:10px 0 0;flex:none;min-height:50px}.touch #card table{margin-top:2px}
+.touch #shopBox,.touch #histBox,.touch #tripBox{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100% - 20px);box-sizing:border-box;padding:12px}.touch #shopBox button,.touch #histBox button,.touch #tripBox button{min-height:40px;touch-action:manipulation}.touch #shopBox .row{flex-wrap:wrap}.touch #shopBox .btns{flex-wrap:wrap}.touch #shop .foot{position:sticky;bottom:-12px;background:#141c28;padding:8px 0;margin-bottom:-12px}.touch #histClose{position:sticky;bottom:0}.touch #saveOut,.touch #saveIn{display:none}
+.touch #bigmap{max-height:calc(100% - 70px);max-width:96vw;touch-action:manipulation}.touch #mapClose{display:block;position:absolute;right:calc(10px + var(--sr));bottom:calc(10px + var(--sb));border:0;border-radius:9px;padding:12px 20px;font:700 15px Meiryo,sans-serif;background:#c4302b;color:#fff}
+#tmenu{position:absolute;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:14px}#tmenu.on{display:flex}#tmBox{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:8px;width:min(620px,100%);max-height:100%;overflow:auto;background:#141c28;border:2px solid #6fc3ff;border-radius:12px;padding:12px;box-sizing:border-box;touch-action:pan-y}#tmBox button{border:0;border-radius:9px;min-height:50px;font:700 13.5px Meiryo,"Hiragino Sans",sans-serif;background:#2f4a6b;color:#fff;padding:4px 8px}#tmBox button small{display:block;font-weight:400;font-size:10.5px;color:#c9d8e8}#tmBox .x{background:#c4302b}
+@media (orientation:landscape){
+ .touch{--hb:8px}.touch #tStick{width:40%;height:62%}
+ .touch #hotbar{bottom:calc(5px + var(--sb))}.touch .slot{width:min(42px,calc((100vw - 350px - var(--sl) - var(--sr))/10 - 2px));height:38px}.touch #selName{bottom:calc(46px + var(--sb));max-width:calc(100vw - 360px)}
+ .touch #prompt{bottom:calc(66px + var(--sb));max-width:calc(100vw - 360px)}.touch #toast{top:calc(8px + var(--st));max-width:46vw}.touch #say{top:calc(52px + var(--st));max-width:46vw}.touch #charge{bottom:calc(118px + var(--sb));width:34vw}
+ .touch #stat{max-width:24vw}.touch #tTop{top:calc(62px + var(--st))}.touch #compass{top:calc(106px + var(--st))}.touch #ep{left:50%;transform:translateX(-50%);top:calc(52px + var(--st));width:46vw}.touch #earth{right:calc(116px + var(--sr));top:calc(8px + var(--st))}
+ .touch #dash{bottom:calc(120px + var(--sb))}.touch.driving #prompt{left:auto;right:calc(16px + var(--sr));bottom:calc(20px + var(--sb));transform:none}.touch #dash.cockpit{bottom:0}.touch #bigmap{max-height:96vh}
+}
 </style></head><body>
 <canvas id="c" tabindex="0"></canvas>
 <div id="water" class="ov"></div><div id="vign" class="ov"></div>
@@ -77,16 +111,19 @@ html,body{margin:0;height:100%;background:#0d1520;overflow:hidden;font-family:Me
 <div id="toast" class="ov"></div>
 <div id="banner" class="ov"><div id="bBig"></div><div id="bSmall"></div></div>
 <div id="say" class="ov"><b id="sayW">ヤバいやつ</b><span id="sayT"></span></div>
-<div id="prompt" class="ov"></div>
 <div id="charge" class="ov"><span id="chargeT"></span><div id="chargeW"><div id="chargeBar"></div></div></div>
 <div id="selName" class="ov"></div>
 <div id="dash" class="ov"><div id="dashInfo"></div><div id="dashSpd">0</div><small>km/h</small><div id="dashWheel"></div></div>
+<div id="prompt" class="ov"></div>
 <div id="hotbar" class="ov"></div>
 <div id="help" class="ov">WASD 移動／Space ジャンプ（<b>素早く2回で5倍の高さ</b>）／Shift 走る／ドラッグか←→↑↓ 見回す／V カメラ（一人称・三人称・俯瞰）／クリック 掘る・殴る（<b>ダブルクリックで10連打</b>）／<b>W 連打で加速</b>／<b>G 金色覚醒</b>／<b>X ジャンプ10倍</b>／<b>右クリック 持ち物を使う・置く</b>／1〜0・ホイール 持ち物／<b>I 持ち物・倉庫</b>／<b>K セーブ</b>／<b>H 歴史年表</b>／<b>E 長押し→放す 貫通パンチ</b>／Enter 乗る・お店・テント／M 佐渡島の地図／F 子分／R 地形を戻す／L マウス固定／N 音</div>
+<div id="touch"><div id="tStick"><div id="tBase"><div id="tKnob"></div></div></div>
+<div id="tBtns"><button class="tb" id="tDig">ほる</button><button class="tb" id="tJump">ジャンプ</button><button class="tb" id="tDown">下</button><button class="tb" id="tUse">つかう</button><button class="tb" id="tPow">ため<br>パンチ</button></div>
+<div id="tTop"><button class="tb" id="tInv">持ち物</button><button class="tb" id="tMap">地図</button><button class="tb" id="tMore">メニュー</button></div></div>
 <div id="flash" class="ov"></div>
-<div id="bigwrap"><canvas id="bigmap" width="474" height="814"></canvas></div>
+<div id="bigwrap"><canvas id="bigmap" width="474" height="814"></canvas><button id="mapClose">閉じる</button></div>
 <div id="shop"><div id="shopBox"><h2 id="shopTitle"></h2><div>所持金 <b id="shopCoins"></b>　<span id="shopNote"></span></div>
-<div id="shopCols"><div><h3>持ち物（1〜0 ですぐ使える）</h3><div id="hotList"></div><h3>倉庫（あふれた物・しまった物）</h3><div id="storeList"></div></div>
+<div id="shopCols"><div><h3>持ち物<span class="pcs">（1〜0 ですぐ使える）</span></h3><div id="hotList"></div><h3>倉庫（あふれた物・しまった物）</h3><div id="storeList"></div></div>
 <div><h3>宝袋</h3><div id="sellList"></div><button id="sellAll">宝を全部売る</button><h3 id="buyH">買う</h3><div id="buyList"></div></div></div>
 <div class="foot"><button id="shopClose">閉じる（Esc）</button><button id="saveNow">今すぐセーブ（K）</button><button id="saveOut">セーブをファイルに書き出す</button><button id="saveIn">ファイルから読み込む</button><input type="file" id="saveFile" accept=".json,application/json" hidden></div></div></div>
 <div id="trip"><div id="tripBox"><h2><span id="tripTitle">✈ 旅行カウンター</span> <small id="tripFrom"></small></h2><div>所持金 <b id="tripCoins"></b>　<span class="note">日本へ帰る便は無料。船は安いけれど少し時間がかかる</span></div>
@@ -94,13 +131,23 @@ html,body{margin:0;height:100%;background:#0d1520;overflow:hidden;font-family:Me
 <div id="ep" class="ov"><div id="epHead"></div><div id="epName"></div><div id="epText"></div><div id="epFoot">近くで Enter を押すともう一度読める・H で歴史年表</div></div>
 <div id="hist"><div id="histBox"><h2>📜 歴史年表 <small id="histCount"></small></h2><div><button data-f="all">全部</button></div>
 <div id="histList"></div><button id="histClose">閉じる（H か Esc）</button></div></div>
+<div id="tmenu"><div id="tmBox"></div></div>
 <div id="tfx"><div id="tfxIcon"></div><div id="tfxText"></div><div id="tfxSub"></div></div>
 <div id="start"><div id="card"><h1>佐渡ブロック島 〜佐渡まるごと〜</h1>
 <p>佐渡島だけを、<b>前の版の10倍の縮尺</b>でまるごとブロックにした島。両津港から出発して、金北山・佐渡金山・宿根木・小木のたらい舟・尖閣湾・大野亀…<b>観光地15か所</b>と<b>歴史スポット15か所</b>（日蓮・世阿弥・順徳上皇・トキ）をめぐろう。<br>
 島はとても広いので、<b>車（SUV）とドローン</b>で走り回ろう。両津〜佐和田は高速道路。島じゅうに<b>キャンプ場12か所</b>、町と町のあいだにコンビニ・スーパーがある。<br>
 鬼・ヤンキー・毒人間・ガス人間・爆発人間が襲ってくる。天使人間・ハッピー人間・愛人間は味方。牛や羊をやっつけると肉が手に入り、キャンプ場のバーベキューで焼いて食べられる。宝箱を開けて宝を集め、お店で売って買い物しよう。<br>
 掘って、壊して、<b>9億ブロック</b>でヤバいやつが子分になる。</p>
-<table><tr><td>W/A/S/D・マウス</td><td>歩く・向きを変える（画面をクリックするとマウスで向きを変えられる）。Space でジャンプ</td></tr>
+<table class="sp"><tr><td>左のスティック</td><td>歩く（いっぱいに倒すと走る）。車・船・ドローンもこれで動かす</td></tr>
+<tr><td>画面をなぞる</td><td>向きを変える</td></tr>
+<tr><td>画面をタップ</td><td>そこを掘る・殴る。長押しで掘り続ける。<b>2回続けてタップで10連打</b></td></tr>
+<tr><td>ほる</td><td>画面の真ん中を掘る・殴る（押しっぱなしで続く）</td></tr>
+<tr><td>ジャンプ</td><td><b>すばやく2回押すと大ジャンプ</b></td></tr>
+<tr><td>つかう</td><td>下の持ち物をタップで選び、真ん中を狙って押す。ブロックを置く・食べる・爆弾・車を出す</td></tr>
+<tr><td>ためパンチ</td><td>1.2秒押し続けて放すと、地面を突き抜ける。ためている間は無敵</td></tr>
+<tr><td>金色のボタン</td><td>乗り物・お店・テントに近づくと出る。押すと乗る・入る・泊まる</td></tr>
+<tr><td>メニュー</td><td>歴史年表・金色覚醒・ジャンプ10倍・カメラ・セーブなど</td></tr></table>
+<table class="pc"><tr><td>W/A/S/D・マウス</td><td>歩く・向きを変える（画面をクリックするとマウスで向きを変えられる）。Space でジャンプ</td></tr>
 <tr><td>クリック</td><td>掘る・殴る（長押しで掘り続ける）。掘ったブロックは持ち物に入る。<b>ダブルクリックで10連打</b></td></tr>
 <tr><td>Space 2回</td><td>素早く2回押すと大ジャンプ。W 連打で最高3倍の速さ。X で10秒間ジャンプ10倍。G で金色覚醒（20秒間パワー3倍）</td></tr>
 <tr><td>右クリック</td><td>選んだ持ち物を使う：ブロックを置く（向いている方向へ一列に10個）／爆弾を置く／家を建てる／車・ドローンを出す</td></tr>
@@ -115,6 +162,18 @@ html,body{margin:0;height:100%;background:#0d1520;overflow:hidden;font-family:Me
 <button id="cont"></button><button id="go" disabled>佐渡島をつくっています…</button></div></div>
 <div id="nogl">このブラウザでは WebGL が使えないため遊べません。</div>
 <script>'use strict';
+// スマホ・タブレットか（指で操作する画面か）。URL に ?touch=1 / ?touch=0 をつけると、どちらかに固定できる
+const TOUCH = /[?&]touch=1/.test(location.search) || (!/[?&]touch=0/.test(location.search) && matchMedia('(hover: none) and (pointer: coarse)').matches);
+if (TOUCH) document.body.classList.add('touch');
+// お知らせや説明の中のキーの名前を、スマホの操作の言葉に直す
+const TT = [
+  ['W/S/A/D 移動・マウス（←→↑↓）で向き・Space 上昇・Shift 下降・クリックでビーム・Enter 降りる', '左のスティックで移動・画面をなぞって向き・「上」「下」で上がり下がり・「ビーム」で攻撃'],
+  ['W/S 前後・A/D ハンドル・Shift 加速・C 色・V 視点・Enter 降りる', '左のスティックで運転（いっぱいに倒すと加速）。色と視点はメニューで'],
+  ['W で進む・A D で曲がる・Shift で全速・Enter で降りる', '左のスティックで進む・曲がる（いっぱいに倒すと全速）'],
+  ['1〜0 で持ち物を選んでから右クリック', '下の持ち物をタップで選んでから「つかう」'], ['（C でまた変わる）', ''], ['C で色替え', 'メニューで色替え'], ['〔F〕で', 'メニューで'], ['また G で', 'またメニューで'], ['（H で年表）', '（メニューに年表）'],
+  ['（I か Esc で閉じる）', ''], ['　M か Esc で閉じる', ''], ['Space で', '「ジャンプ」で'], [/狙って右クリックで使う・置く/g, '画面の真ん中で狙って「つかう」を押す'], [/右クリック/g, '「つかう」'],
+  ['店主の近くで Enter', '店主の近くで金色のボタン'], [/Enter を押すと/g, '金色のボタンを押すと'], [/Enter/g, '金色のボタン'], [/クリック/g, 'タップ'], [/（(Esc|K|H か Esc)）/g, '']];
+const tt = s => TOUCH ? TT.reduce((a, [k, v]) => a.replace(k, v), String(s)) : s;
 // ===== 世界：日本列島（遊ぶ場所だけを作る遅延生成チャンク） =====
 const CH = 16, H = 96, SEA = 24, WX = 1184, WZ = 2032;   // 佐渡島だけ。日本列島版の10倍の縮尺（1ブロック≒33m）
 const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, SAND: 4, WATER: 5, WOOD: 6, LEAF: 7, GOLD: 8, BASE: 9, MAGMA: 10, SNOW: 11, RED: 12, ROOF: 13, PLANK: 14, WALL: 15, PADDY: 16, ROCK: 17, TUB: 18,
@@ -406,7 +465,7 @@ void main(){vec3 r=normalize(uF+uR*v.x*uK+uU*v.y*uK); float y=r.y; vec3 top=mix(
   vec3 ed=normalize(vec3(-.35,.45,.62)); float e=dot(r,ed); if(e>.9975){c0=mix(vec3(.15,.4,.9),vec3(.95),step(.5,fract(sin(dot(floor(r*60.),vec3(3.1,7.7,1.3)))*99.))*.5);} gl_FragColor=vec4(c0,1.);return;}
  vec3 c=mix(uFogCol,top,smoothstep(0.,.45,y)); vec3 sd=normalize(vec3(.5,.42,-.6)); float s=max(dot(r,sd),0.);
  c+=mix(vec3(1.,.86,.6),vec3(1.,.15,.05),uDark)*(pow(s,420.)*1.2+pow(s,14.)*.14);
- if(y<-.02){c=vec3(.01,.01,.04); vec3 q=floor(r*190.); float n=fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5); if(n>.985) c+=vec3(.75+.25*sin(uT+n*90.));}
+ if(y<-.02){vec3 sc=vec3(.01,.01,.04); vec3 q=floor(r*190.); float n=fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5); if(n>.985) sc+=vec3(.75+.25*sin(uT+n*90.)); c=mix(uFogCol,sc,smoothstep(.45,.7,-y));}
  gl_FragColor=vec4(c,1.);}`);
 const P_BOX = prog(`attribute vec3 aP,aN; uniform mat4 uVP,uM; varying vec3 vN,vW; void main(){vec4 w=uM*vec4(aP,1.); vW=w.xyz; vN=normalize(mat3(uM[0].xyz,uM[1].xyz,uM[2].xyz)*aN); gl_Position=uVP*w;}`,
 `precision highp float; varying vec3 vN,vW; uniform vec3 uC,uCam; uniform float uGlow,uA; ${FOG}
@@ -428,7 +487,7 @@ const M = {
 };
 
 // ----- 地形メッシュ -----
-const R_VIEW = 10;
+const R_VIEW = TOUCH ? 6 : 10;   // スマホは見える距離を縮めて軽くする（霧の距離も合わせて縮める）
 const FACES = [
   { n: [0, 1, 0], s: 1.0, v: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]] },
   { n: [0, -1, 0], s: .55, v: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
@@ -2271,9 +2330,9 @@ function setUI(id, prop, v) { const k = id + '|' + prop; if (uiCache[k] === v) r
 let dest = null, mapDirty = true;
 const hud = {
   bagFlash: 0, earthT: 99, earthN: 0,
-  toast(msg) { const e = $('toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(hud._t); hud._t = setTimeout(() => e.classList.remove('on'), 4200); },
-  banner(big, small, sec) { $('bBig').textContent = big; $('bSmall').textContent = small; const e = $('banner'); e.classList.add('on'); clearTimeout(hud._b); hud._b = setTimeout(() => e.classList.remove('on'), sec * 1000); },
-  say(text, who) { const e = $('say'); $('sayW').textContent = who || 'ヤバいやつ'; $('sayT').textContent = text; e.classList.add('on'); clearTimeout(hud._s); hud._s = setTimeout(() => e.classList.remove('on'), 5000); },
+  toast(msg) { const e = $('toast'); e.textContent = tt(msg); e.classList.add('on'); clearTimeout(hud._t); hud._t = setTimeout(() => e.classList.remove('on'), 4200); },
+  banner(big, small, sec) { $('bBig').textContent = big; $('bSmall').textContent = tt(small); const e = $('banner'); e.classList.add('on'); clearTimeout(hud._b); hud._b = setTimeout(() => e.classList.remove('on'), sec * 1000); },
+  say(text, who) { const e = $('say'); $('sayW').textContent = who || 'ヤバいやつ'; $('sayT').textContent = tt(text); e.classList.add('on'); clearTimeout(hud._s); hud._s = setTimeout(() => e.classList.remove('on'), 5000); },
   flash(col) { const e = $('flash'); e.style.transition = 'none'; e.style.background = col; e.style.opacity = 1; void e.offsetWidth; clearTimeout(hud._f); hud._f = setTimeout(() => { e.style.transition = 'opacity .7s'; e.style.opacity = 0; }, 40); },
   earthShot(n) { hud.earthT = 0; hud.earthN = n; $('earth').classList.add('on'); hud.banner('地球 貫通！', '反対側まで穴が開いた　＋1,274,200ブロック', 2.4); },
   stats() {
@@ -2296,7 +2355,7 @@ const hud = {
     if (hud._sig !== sig) {
       hud._sig = sig;
       $('hotbar').innerHTML = hotbar.map((h, i) => { const it = h && ITEMS[h.id]; return `<div class="slot${i === sel ? ' sel' : ''}"><span class="k">${(i + 1) % 10}</span>${it ? (it.icon ? `<span class="ic">${it.icon}</span>` : `<span class="bk" style="background:${it.c}"></span>`) + `<span class="n">${h.n}</span><span class="nm">${it.n}</span>` : ''}</div>`; }).join('');
-      const s = hotbar[sel], it = s && ITEMS[s.id]; setUI('selName', 'text', it ? it.n + (it.desc ? '：' + it.desc : '：右クリックで置く') : '');
+      const s = hotbar[sel], it = s && ITEMS[s.id]; setUI('selName', 'text', tt(it ? it.n + (it.desc ? '：' + it.desc : '：右クリックで置く') : ''));
     }
     // 目的地の矢印
     if (dest) {
@@ -2311,17 +2370,17 @@ const hud = {
     const icon = it => it.icon || `<span class="bk" style="background:${it.c}"></span>`;
     const itemRow = (k, id, n, head, moveBtn) => {
       const it = ITEMS[id], sells = shop ? btn('sell1', k, '1個売る ' + yen(sellPrice(id)), 'sell') + (n > 1 ? btn('sellA', k, '全部', 'sell') : '') : '';
-      return `<div class="row"><span>${head}${icon(it)} ${it.n} ×${n}<small>${it.desc || 'ブロック：持って右クリックで置く'}</small></span><span class="btns">${btn('use', k, '使う')}${moveBtn}${sells}</span></div>`;
+      return `<div class="row"><span>${head}${icon(it)} ${it.n} ×${n}<small>${tt(it.desc || 'ブロック：持って右クリックで置く')}</small></span><span class="btns">${btn('use', k, '使う')}${moveBtn}${sells}</span></div>`;
     };
-    $('shopTitle').textContent = shop ? shopNpc.shopName : '持ち物（I か Esc で閉じる）'; $('shopCoins').textContent = yen(coins);
-    $('shopNote').textContent = shop ? '' : '売り買いはお店（店主の近くで Enter）でできる';
+    $('shopTitle').textContent = shop ? shopNpc.shopName : tt('持ち物（I か Esc で閉じる）'); $('shopCoins').textContent = yen(coins);
+    $('shopNote').textContent = shop ? '' : tt('売り買いはお店（店主の近くで Enter）でできる');
     $('hotList').innerHTML = hotbar.map((h, i) => h ? itemRow('h' + i, h.id, h.n, `<b>${(i + 1) % 10}</b> `, btn('stash', 'h' + i, 'しまう')) : `<div class="row"><span class="emp"><b>${(i + 1) % 10}</b> （空き）</span></div>`).join('');
     const sk = Object.keys(store).filter(k => store[k] > 0);
     $('storeList').innerHTML = sk.length ? sk.map(id => itemRow('s' + id, id, store[id], '', btn('take', 's' + id, '取り出す'))).join('') : '<div class="row"><span class="emp">空っぽ。持ち物が10枠をこえると、ここに入る</span></div>';
     const tk = Object.keys(bag).filter(k => bag[k] > 0);
     $('sellList').innerHTML = tk.length ? tk.map(k => `<div class="row"><span>${TREASURE[k].n} ×${bag[k]}<small>1個 ${yen(TREASURE[k].p)}</small></span><span class="btns">${shop ? btn('sell1', 't' + k, '1個売る', 'sell') + (bag[k] > 1 ? btn('sellA', 't' + k, '全部', 'sell') : '') : yen(TREASURE[k].p * bag[k])}</span></div>`).join('') + `<div class="row tot"><span>合計</span><span>${yen(bagValue())}</span></div>` : '<div class="row"><span class="emp">宝がない。宝箱を開けたり、敵を倒したり、金を掘ろう</span></div>';
     $('sellAll').style.display = shop ? '' : 'none'; $('buyH').style.display = $('buyList').style.display = shop ? '' : 'none';
-    if (shop) $('buyList').innerHTML = Object.keys(ITEMS).filter(k => ITEMS[k].price).map(k => { const it = ITEMS[k]; return `<div class="row"><span>${it.icon} ${it.n}<small>${it.desc}</small></span><button data-buy="${k}" ${coins < it.price ? 'disabled' : ''}>${yen(it.price)}</button></div>`; }).join('');
+    if (shop) $('buyList').innerHTML = Object.keys(ITEMS).filter(k => ITEMS[k].price).map(k => { const it = ITEMS[k]; return `<div class="row"><span>${it.icon} ${it.n}<small>${tt(it.desc)}</small></span><button data-buy="${k}" ${coins < it.price ? 'disabled' : ''}>${yen(it.price)}</button></div>`; }).join('');
   }
 };
 $('shop').addEventListener('click', e => {
@@ -2395,7 +2454,7 @@ function drawBigMap() {
   for (const w of [...WORLD, ...SPACE]) { const t = w.icon + ' ' + w.name, x = w.x * sx, z = (w.z - w.r) * sx - 12; BX.fillStyle = '#000'; BX.fillText(t, x + 1, z + 1); BX.fillStyle = '#9fdcff'; BX.fillText(t, x, z); }
   BX.textAlign = 'left'; BX.font = '11px Meiryo,sans-serif';
   BX.save(); BX.translate(player.x * sx, player.z * sx); BX.rotate(player.yaw); BX.fillStyle = '#fff'; BX.strokeStyle = '#000'; BX.lineWidth = 1.5; BX.beginPath(); BX.moveTo(0, -8); BX.lineTo(5, 6); BX.lineTo(-5, 6); BX.closePath(); BX.fill(); BX.stroke(); BX.restore();
-  BX.fillStyle = 'rgba(0,0,0,.6)'; BX.fillRect(0, JM_H * 2 - 22, JM_W * 2, 22); BX.fillStyle = '#fff'; BX.font = '12px Meiryo,sans-serif'; BX.fillText(warpMode ? '🚪 ワープドア：行きたい場所をクリックすると一瞬でワープ（観光地の点の近くならその場所へ）　Esc でやめる' : '観光地をクリックすると目的地になる（矢印が出る）　M か Esc で閉じる', 8, JM_H * 2 - 11);
+  BX.fillStyle = 'rgba(0,0,0,.6)'; BX.fillRect(0, JM_H * 2 - 22, JM_W * 2, 22); BX.fillStyle = '#fff'; BX.font = '12px Meiryo,sans-serif'; BX.fillText(warpMode ? '🚪 ワープドア：行きたい場所をクリックすると一瞬でワープ（観光地の点の近くならその場所へ）　Esc でやめる' : tt('観光地をクリックすると目的地になる（矢印が出る）　M か Esc で閉じる'), 8, JM_H * 2 - 11);
 }
 let warpMode = false;
 function toggleBigMap(on) { bigOpen = on === undefined ? !bigOpen : on; if (!bigOpen) warpMode = false; $('bigwrap').style.display = bigOpen ? 'flex' : 'none'; if (bigOpen) { drawBigMap(); if (document.pointerLockElement) document.exitPointerLock(); } }
@@ -2562,6 +2621,82 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') releaseCharge(); });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; actions.charging = false; actions.charge = 0; });
 
+// ===== スマホの操作：スティック・ボタン・画面のなぞりとタップ =====
+// ボタンはキーを押したのと同じ知らせを送り、キーボードと同じ処理に任せる（2回押しの大ジャンプなどもそのまま効く）
+const touchSt = { dig: false, digT: 0, look: null, stick: null, tapT: -9, mode: '' };
+const sendKey = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
+const aimCenter = () => { mouseNX = 0; mouseNY = 0; };
+function stickMove(x, y) {   // x 右・y 前（-1〜1）。斜めも効くよう、軸ごとに少し倒せば入る
+  const m = Math.hypot(x, y), on = started && m > .25, run = on && m > .9 && !player.drone;
+  keys.KeyW = on && y > .3; keys.KeyS = on && y < -.3; keys.KeyD = on && x > .3; keys.KeyA = on && x < -.3; if (!player.drone) keys.ShiftLeft = run;
+}
+function releaseTouch() { stickMove(0, 0); touchSt.dig = false; touchSt.look = touchSt.stick = null; mouse.down = false; keys.Space = keys.ShiftLeft = false; $('tKnob').style.transform = ''; $('tBase').style.cssText = ''; for (const b of document.querySelectorAll('.tb.on')) b.classList.remove('on'); }
+function touchTick(dt) {
+  if (touchSt.dig && dt) { touchSt.digT -= dt; if (touchSt.digT <= 0) { aimCenter(); doDig(); touchSt.digT = .2; } }
+  const mode = player.drone ? 'flying' : player.car || player.boat ? 'driving' : '';
+  if (mode !== touchSt.mode) {   // 乗り物に合わせてボタンを入れ替える
+    touchSt.mode = mode; releaseTouch(); document.body.classList.toggle('flying', mode === 'flying'); document.body.classList.toggle('driving', mode === 'driving');
+    $('tDig').textContent = mode === 'flying' ? 'ビーム' : 'ほる'; $('tJump').textContent = mode === 'flying' ? '上' : 'ジャンプ';
+  }
+}
+function openTouchMenu() {
+  const items = [['KeyH', '歴史年表', '行った所のお話を読み返す'], ['KeyV', 'カメラ', player.car ? '運転席・後ろから' : '一人称・三人称・上から'], ['KeyG', '金色覚醒', '20秒間パワー3倍'], ['KeyX', 'ジャンプ10倍', '10秒間だけ'], ['KeyK', 'セーブ', '10秒ごとにも自動で残る'], ['KeyN', muted ? '音を出す' : '音を消す', '']];
+  if (player.car) items.push(['KeyC', '車の色', '押すたびに変わる']); if (yabai) items.push(['KeyF', '子分に命令', '真ん中を壊してもらう']); items.push(['KeyR', '地形を戻す', '周りの掘った所を直す']);
+  $('tmBox').innerHTML = items.map(([k, n, d]) => `<button data-k="${k}">${n}<small>${d}</small></button>`).join('') + '<button class="x">閉じる</button>';
+  releaseTouch(); $('tmenu').classList.add('on');
+}
+if (TOUCH) {
+  for (const id of ['shopClose', 'saveNow', 'tripClose', 'histClose']) $(id).textContent = tt($(id).textContent);
+  $('epFoot').textContent = '読み返すときは、メニューの「歴史年表」';
+  const aimAt = e => { const r = canvas.getBoundingClientRect(); mouseNX = (e.clientX - r.left) / r.width * 2 - 1; mouseNY = -((e.clientY - r.top) / r.height * 2 - 1); };
+  for (const el of [canvas, $('touch')]) el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // 指のあとに届くマウスの知らせ（二重に掘ってしまう）と拡大を止める
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  // 画面：なぞると向きが変わり、その場で放すとタップ（掘る）、動かさず押し続けると掘り続ける
+  canvas.addEventListener('pointerdown', e => {
+    ensureAudio(); if (!started || touchSt.look !== null) return; touchSt.look = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch (x) { }
+    aimAt(e); Object.assign(mouse, { down: true, moved: false, lastX: e.clientX, lastY: e.clientY, heldT: 0, repeat: 0 });
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerId !== touchSt.look) return; const dx = e.clientX - mouse.lastX, dy = e.clientY - mouse.lastY;
+    if (mouse.moved || Math.hypot(dx, dy) > 10) { if (mouse.moved) look(dx * 1.7, dy * 1.7); mouse.moved = true; mouse.lastX = e.clientX; mouse.lastY = e.clientY; }
+  });
+  const lookEnd = e => {
+    if (e.pointerId !== touchSt.look) return; touchSt.look = null; mouse.down = false;
+    if (e.type !== 'pointerup' || mouse.moved || mouse.heldT >= .28) return;
+    aimAt(e); doDig(); if (time - touchSt.tapT < .3 && !player.drone) { actions.rush = 8; actions.rushT = .1; hud.toast('パンチ10連打！'); touchSt.tapT = -9; } else touchSt.tapT = time;
+  };
+  canvas.addEventListener('pointerup', lookEnd); canvas.addEventListener('pointercancel', lookEnd);
+  // スティック：指を置いた所が中心になる
+  const st = $('tStick'), base = $('tBase'), knob = $('tKnob'), RAD = 48; let cx = 0, cy = 0;
+  const stMove = e => { let x = (e.clientX - cx) / RAD, y = (cy - e.clientY) / RAD; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } knob.style.transform = `translate(${x * RAD}px,${-y * RAD}px)`; stickMove(x, y); };
+  st.addEventListener('pointerdown', e => {
+    ensureAudio(); if (touchSt.stick !== null) return; touchSt.stick = e.pointerId; try { st.setPointerCapture(e.pointerId); } catch (x) { }
+    const r = st.getBoundingClientRect(); cx = Math.max(r.left + 58, Math.min(r.right - 20, e.clientX)); cy = Math.max(r.top + 58, Math.min(r.bottom - 50, e.clientY));
+    base.style.cssText = `left:${cx - r.left}px;top:${cy - r.top}px;bottom:auto;margin:-56px`; stMove(e);
+  });
+  st.addEventListener('pointermove', e => { if (e.pointerId === touchSt.stick) stMove(e); });
+  const stEnd = e => { if (e.pointerId !== touchSt.stick) return; touchSt.stick = null; stickMove(0, 0); knob.style.transform = ''; base.style.cssText = ''; };
+  st.addEventListener('pointerup', stEnd); st.addEventListener('pointercancel', stEnd);
+  // ボタン：押したとき・放したとき
+  const hold = (id, down, up) => {
+    const b = $(id); b.addEventListener('pointerdown', e => { ensureAudio(); if (!started) return; try { b.setPointerCapture(e.pointerId); } catch (x) { } b.classList.add('on'); down(); });
+    for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); if (up) up(); });
+  };
+  hold('tDig', () => { touchSt.dig = true; touchSt.digT = 0; }, () => { touchSt.dig = false; });
+  hold('tJump', () => sendKey('Space', true), () => sendKey('Space', false)); hold('tDown', () => sendKey('ShiftLeft', true), () => sendKey('ShiftLeft', false));
+  hold('tPow', () => { aimCenter(); sendKey('KeyE', true); }, () => { aimCenter(); sendKey('KeyE', false); });
+  hold('tUse', () => { aimCenter(); useSelected(); });
+  // 画面を開くボタンは、放したとき（click と同じ時）に開く。押したときに開くと、同じ指が開いた画面のボタンも押してしまう
+  hold('tInv', () => { }, () => { releaseTouch(); sendKey('KeyI', true); sendKey('KeyI', false); }); hold('tMap', () => { }, () => { releaseTouch(); sendKey('KeyM', true); sendKey('KeyM', false); }); hold('tMore', () => { }, openTouchMenu);
+  $('prompt').addEventListener('click', () => { if (!traveling) { releaseTouch(); interact(); } });
+  $('mapClose').addEventListener('click', () => toggleBigMap(false));
+  $('tmenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b && e.target.id !== 'tmenu') return; $('tmenu').classList.remove('on'); if (b && b.dataset.k) { aimCenter(); sendKey(b.dataset.k, true); sendKey(b.dataset.k, false); } });
+  $('hotbar').addEventListener('pointerdown', e => { const s = e.target.closest('.slot'); if (s) { sel = [...$('hotbar').children].indexOf(s); sfx.tick(); } });
+  window.addEventListener('blur', releaseTouch);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseTouch(); saveGame(); } });   // ほかのアプリへ切り替えたとき
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); saveGame(); $('nogl').textContent = '画面が止まりました。ページを読み込み直すと、続きから遊べます。'; $('nogl').style.display = 'flex'; });
+}
+
 function updatePlayer(dt) {
   const p = player;
   if (keys.ArrowLeft) p.yaw -= 2.2 * dt; if (keys.ArrowRight) p.yaw += 2.2 * dt;
@@ -2645,13 +2780,20 @@ function drawPlayerBody() {
   if (gold) for (const [x, z, h] of [[0, 0, .5], [-.16, .08, .38], [.16, .08, .38], [0, .18, .42], [-.12, -.12, .3], [.12, -.12, .3]]) part(base, x, 2.06 + h / 2, z, .13, h, .13, gc, .8);
   const sk = swordKind(); if (sk) box(M.chain(base, M.T(.5, 1.2, -.9), M.RX(-.9), M.S(.08, sk === 'legend' ? 1.6 : 1.2, .08)), SWORD_COL[sk][0], SWORD_COL[sk][1]);
 }
+// 画素数の上限。スマホで3秒間の平均が1秒24コマを下回ったら、絵を粗くして動きを優先する
+let pxCap = TOUCH ? 800000 : 1600000, slowN = 0, slowT = 0;
+function tuneQuality(ms) {
+  if (!TOUCH || !started || ms <= 0 || ms > 1000) return; slowN++; slowT += ms; if (slowT < 3000) return;
+  if (slowT / slowN > 1000 / 24) pxCap = Math.max(250000, pxCap * .7); slowN = slowT = 0;
+}
 function frame(now) {
+  tuneQuality(now - (frame.last || now));
   const dt = Math.max(0, Math.min(.05, (now - (frame.last || now)) / 1000)); frame.last = now; time += dt;
-  const cw = canvas.clientWidth, chh = canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(1600000 / Math.max(1, cw * chh)));
+  const cw = canvas.clientWidth, chh = canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(pxCap / Math.max(1, cw * chh)));
   if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(chh * dpr)) { canvas.width = Math.round(cw * dpr); canvas.height = Math.round(chh * dpr); }
   gl.viewport(0, 0, canvas.width, canvas.height);
   if (started) {
-    const paused = invOpen || tripOpen || histOpen || traveling || bigOpen;
+    const paused = invOpen || tripOpen || histOpen || traveling || bigOpen || (TOUCH && $('tmenu').classList.contains('on'));
     updateTravel(dt);
     saveT -= dt; if (saveT <= 0) { saveT = 10; saveGame(); }
     if (!paused) {
@@ -2669,7 +2811,8 @@ function frame(now) {
     const s = nearShop(), b = !player.boat && nearestBoat(5), tv = nearTravel(), tn = !tv && nearTent(), cr = !player.car && nearestCar(4);
     const dn = !player.drone && !player.car && nearestDrone(4);
     promptText = invOpen || tripOpen || histOpen || traveling ? '' : player.drone ? (player.drone.jet ? 'Enter：降りる　W：加速　S：減速　マウス：向き　クリック：ビーム' : 'Enter：降りる　Space：上昇　Shift：下降　クリック：ビーム') : dn ? (dn.jet ? 'Enter：ジェット機に乗る' : 'Enter：ドローンに乗る') : player.car ? 'Enter：降りる　C：色を変える　V：視点' : cr ? 'Enter：車に乗る' : tv ? 'Enter：旅行カウンター（飛行機・船で世界へ）' : tn ? 'Enter：テントに泊まる（体力全回復・セーブ・ここで目が覚める）' : s ? 'Enter：お店（宝を売る・買う）' : player.boat ? 'Enter：高速艇を降りる' : b ? 'Enter：高速艇に乗る' : '';
-    setUI('prompt', 'text', promptText);
+    setUI('prompt', 'text', TOUCH ? promptText.split('　')[0].replace('Enter：', '') : promptText);   // スマホでは、これがそのまま押せるボタンになる
+    if (TOUCH) touchTick(paused ? 0 : dt);
   } else { player.yaw += dt * .05; for (const w of whales) updateWhale(w, dt); }
   actions.shake = Math.max(0, actions.shake - dt * 1.1);
   computeCam();
@@ -2681,7 +2824,7 @@ function frame(now) {
   const uw = get(Math.floor(R.cam.x), Math.floor(R.cam.y), Math.floor(R.cam.z)) === B.WATER;
   const spc = spaceAt(R.cam.x, R.cam.z); R.skyTop = spc ? spc.sky : null;   // 月・火星では空の色が変わる
   R.fogCol = spc ? spc.fog : uw ? [.05, .24, .4] : R.dark > 0 ? [.72 - .56 * R.dark, .84 - .74 * R.dark, .95 - .8 * R.dark] : [.72, .84, .95];
-  R.fog = uw ? [2, 46] : camMode === 2 ? [120, 230] : [90, 170];
+  R.fog = uw ? [2, 46] : TOUCH ? (camMode === 2 ? [80, 125] : [55, 102]) : camMode === 2 ? [120, 230] : [90, 170];
   R.vp = M.mul(M.persp(R.fov, R.aspect, .1, 1500), M.view([R.cam.x, R.cam.y, R.cam.z], R.f, R.r, R.u));
   gl.disableVertexAttribArray(1); drawSky();
   gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); drawTerrain(false); gl.disable(gl.CULL_FACE);
@@ -2694,7 +2837,7 @@ function frame(now) {
   if (started && camMode === 0 && !player.car && !player.drone) drawFist();
   if (started) updateDash();
   hud.stats(); drawEarth(dt); drawMap(dt);
-  setUI('water', 'opacity', uw ? .35 : 0); setUI('cross', 'display', locked || camMode || player.drone ? 'block' : 'none');
+  setUI('water', 'opacity', uw ? .35 : 0); setUI('cross', 'display', locked || camMode || player.drone || (TOUCH && started) ? 'block' : 'none');
   requestAnimationFrame(frame);
 }
 function boot() {

@@ -10,7 +10,7 @@
 | えいたんクエスト（英単語・小学生） | [あそぶ](https://yohei76.github.io/family-games/eitan_quest/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/eitan_quest/eitan_quest.ipynb) |
 | 文房具大乱闘 スマッシュ・ステーショナリー（対戦アクション） | [あそぶ](https://yohei76.github.io/family-games/smash_stationery/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/smash_stationery/smash_stationery.ipynb) |
 | ブロック・インパクト！（3Dブロックアクション・パソコン向け） | [あそぶ](https://yohei76.github.io/family-games/block_impact/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/block_impact/block_impact.ipynb) |
-| 佐渡ブロック島 〜佐渡まるごと〜（3Dブロック・島めぐり・パソコン向け） | [あそぶ](https://yohei76.github.io/family-games/sado_island/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/sado_island/sado_island.ipynb) |
+| 佐渡ブロック島 〜佐渡まるごと〜（3Dブロック・島めぐり・スマホとパソコン） | [あそぶ](https://yohei76.github.io/family-games/sado_island/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/sado_island/sado_island.ipynb) |
 | けいさん ロケット（算数・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/sansu_rocket/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/sansu_rocket/sansu_rocket.ipynb) |
 
 ## Google Colab で遊ぶには
