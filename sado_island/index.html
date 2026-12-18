@@ -2688,7 +2688,7 @@ if (TOUCH) {
   hold('tUse', () => { aimCenter(); useSelected(); });
   // 画面を開くボタンは、放したとき（click と同じ時）に開く。押したときに開くと、同じ指が開いた画面のボタンも押してしまう
   hold('tInv', () => { }, () => { releaseTouch(); sendKey('KeyI', true); sendKey('KeyI', false); }); hold('tMap', () => { }, () => { releaseTouch(); sendKey('KeyM', true); sendKey('KeyM', false); }); hold('tMore', () => { }, openTouchMenu);
-  $('prompt').addEventListener('click', () => { if (!traveling) { releaseTouch(); interact(); } });
+  $('prompt').addEventListener('click', () => { if (!traveling) { releaseTouch(); interact(); touchTick(0); } });   // 乗り降りしたその場でボタンを入れ替える（次のコマまで待つと、「上」のつもりの指が「下」を押してしまう）
   $('mapClose').addEventListener('click', () => toggleBigMap(false));
   $('tmenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b && e.target.id !== 'tmenu') return; $('tmenu').classList.remove('on'); if (b && b.dataset.k) { aimCenter(); sendKey(b.dataset.k, true); sendKey(b.dataset.k, false); } });
   $('hotbar').addEventListener('pointerdown', e => { const s = e.target.closest('.slot'); if (s) { sel = [...$('hotbar').children].indexOf(s); sfx.tick(); } });
