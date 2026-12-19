@@ -1762,6 +1762,8 @@ function drawCar(c) {
 const drones = [];
 function mkDrone(x, z, h) { return { x, y: groundBelow(Math.floor(x), Math.floor(z), H - 1) + 1.2, z, h, vx: 0, vy: 0, vz: 0, ground: false, beamCd: 0 }; }
 function nearestDrone(r) { let best = null; for (const d of drones) { const k = Math.hypot(d.x - player.x, d.z - player.z); if (k < r && (!best || k < best.k)) best = { d, k }; } return best && best.d; }
+// 壁ぎわに出したり、そばにブロックを置いたりして機体が食い込むと、どの方向にも動けなくなる。すき間のある高さまで持ち上げる
+function freeBody(d, hw, h) { while (d.y < H - 3 && hits(d.x, d.y, d.z, hw, h)) d.y = Math.floor(d.y) + 1.02; }
 function boardDrone(d) {
   player.drone = d; player.boat = null; player.pitch = d.jet ? 0 : -.15; sfx.engine();
   hud.toast(d.jet ? 'ジェット機に乗った。W 加速・S 減速・マウス（←→↑↓）で向き・Space/Shift 上下・クリックでビーム・Enter 降りる' : 'ドローンに乗った。W/S/A/D 移動・マウス（←→↑↓）で向き・Space 上昇・Shift 下降・クリックでビーム・Enter 降りる');
@@ -1785,6 +1787,7 @@ function updateJet(d, dt) {
     if (d.speed < JET_MAX * .9) d.boom = false;
   } else { d.speed = 0; d.vx *= .9; d.vz *= .9; d.vy = d.ground ? 0 : -8; }
   if (d.y > H - 3 && d.vy > 0) d.vy = 0;
+  if (me) freeBody(d, .9, .9);
   const wall = moveBody(d, dt, .9, .9); if (wall && d.speed > 30) { d.speed *= .3; if (me) { actions.shake = .5; sfx.hit(); hud.toast('ぶつかった！ スピードが落ちた'); } }
   if (get(Math.floor(d.x), Math.floor(d.y), Math.floor(d.z)) === B.WATER) { d.y = SEA + 1; d.vy = Math.max(0, d.vy); }   // 水面で止まる
   d.x = Math.max(2, Math.min(WX - 3, d.x)); d.z = Math.max(2, Math.min(WZ - 3, d.z)); d.beamCd -= dt;
@@ -1813,6 +1816,7 @@ function updateDrone(d, dt) {
   } else if (!d.ground) ty = -6;   // 誰も乗っていなければ、ゆっくり降りる
   const a = Math.min(1, dt * 4); d.vx += (tx - d.vx) * a; d.vy += (ty - d.vy) * a; d.vz += (tz - d.vz) * a;
   if (d.y > H - 3 && d.vy > 0) d.vy = 0;
+  if (me) freeBody(d, .7, .8);
   moveBody(d, dt, .7, .8); d.x = Math.max(2, Math.min(WX - 3, d.x)); d.z = Math.max(2, Math.min(WZ - 3, d.z)); d.y = Math.max(1, d.y);
   d.beamCd -= dt;
   if (uw && Math.random() < dt * 8) addP(d.x + (Math.random() - .5), d.y + .3, d.z + (Math.random() - .5), 0, 2, 0, .8, .9, 1, .8, -.3);   // 泡
