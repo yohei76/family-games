@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ことわざ どうぶつえん</title>
+<!--
+  ことわざ どうぶつえん（family-games 学習アプリ・ことわざ／慣用句／四字熟語／故事成語）
+  - 単一HTML・外部リソース不使用。保存は localStorage（STORE_KEY）のみ
+  - build.py が この core.html に grades/g1.js〜 を うめこむ。無料版は 1〜3年だけ（4〜6年の データは はいらない）
+  - データの検査は src/check_data.py（ふりがなの無い漢字の学年・あなうめ・同じ意味の組・反対の組）
+-->
+<style>
+  :root{--main:#2e9d5a;--main-d:#1f6e3f;--sun:#ffc107;--ink:#333;--card:#fffdf5;--good:#2e7d32;--bad:#e5533d}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(#dff5e3,#fff6d8);display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
+  #app{width:100%;max-width:480px;padding:12px 14px 24px;display:flex;flex-direction:column}
+  .screen{display:none;flex-direction:column;gap:11px}
+  .screen.on{display:flex}
+  h1{margin:8px 0 0;text-align:center;font-size:30px;word-break:keep-all;line-height:1.3;color:var(--main-d);text-shadow:2px 2px 0 #fff}
+  h2{margin:4px 0 0;text-align:center;font-size:24px;color:var(--main-d)}
+  .sub{text-align:center;font-size:15px;margin:0}
+  .panel{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .bubble{display:flex;gap:10px;align-items:center}
+  .who{font-size:44px;line-height:1;flex:none}
+  .say{background:#fff;border:3px solid var(--main);border-radius:16px;padding:10px 12px;font-size:16px;line-height:1.6;flex:1}
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:4px solid #ff9800;outline-offset:2px}
+  .big{display:block;width:100%;min-height:58px;border-radius:18px;font-size:21px;font-weight:bold;background:var(--sun);box-shadow:0 5px 0 #c79100;padding:10px}
+  .big:active{transform:translateY(4px);box-shadow:0 1px 0 #c79100}
+  .ghost{background:#fff;box-shadow:0 5px 0 #b0bec5}
+  .ghost:active{box-shadow:0 1px 0 #b0bec5}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .topbar{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:16px}
+  .topbar button{background:#fff;border-radius:12px;padding:8px 12px;min-height:44px;font-size:15px;box-shadow:0 3px 0 #b0bec5}
+  .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .grades button{min-height:62px;border-radius:16px;background:#fff;box-shadow:0 4px 0 #b0bec5;font-size:17px;font-weight:bold;line-height:1.3;padding:4px}
+  .grades button small{display:block;font-size:12px;font-weight:normal}
+  .grades button.sel{background:var(--main);color:#fff;box-shadow:0 4px 0 var(--main-d)}
+  .grades button.lock{background:#eceff1;color:#90a4ae;box-shadow:0 4px 0 #cfd8dc}
+  .units{display:flex;flex-direction:column;gap:10px}
+  .unit{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#fff;box-shadow:0 4px 0 var(--main);border-radius:16px;min-height:58px;padding:8px 12px;font-size:18px;font-weight:bold}
+  .unit:active{transform:translateY(3px);box-shadow:0 1px 0 var(--main)}
+  .unit small{display:block;font-size:13px;font-weight:normal;line-height:1.4}
+  .lvdots{white-space:nowrap;font-size:13px;letter-spacing:1px}
+  .note{font-size:14px;line-height:1.6;color:#546e7a;text-align:center;margin:0}
+  .dots{display:flex;gap:6px;justify-content:center}
+  .dots span{width:14px;height:14px;border-radius:50%;background:#cfd8dc}
+  .dots span.ok{background:var(--main)}.dots span.miss{background:#ffb74d}.dots span.now{background:#fff;box-shadow:0 0 0 3px var(--main)}
+  .info{display:flex;justify-content:space-between;font-size:13px;font-weight:bold;color:#455a64}
+  .question{text-align:center;font-weight:bold;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .question .hy{font-size:28px;line-height:1.35;letter-spacing:1px}
+  .question .hy.l{font-size:23px}
+  .question .yomi{font-size:16px;color:var(--main-d);letter-spacing:1px}
+  .question .ask{font-size:16px;line-height:1.5}
+  .question .scene{font-size:17px;line-height:1.7;text-align:left;font-weight:normal}
+  .blank{display:inline-block;min-width:2.4em;border:3px dashed var(--main);border-radius:8px;color:transparent;line-height:1.15;margin:0 3px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .choices.long{grid-template-columns:1fr;gap:8px}
+  .choice{position:relative;min-height:64px;border-radius:16px;font-size:20px;font-weight:bold;background:#fff;box-shadow:0 5px 0 var(--main-d);padding:8px;line-height:1.35}
+  .choices.long .choice{min-height:52px;font-size:16px;text-align:left;padding:7px 12px 7px 34px;line-height:1.45}
+  .choices.story{gap:6px}
+  .choices.story .choice{font-size:13px;line-height:1.35;font-weight:normal;min-height:0;padding:5px 8px 5px 28px}
+  #game.storyq .question{min-height:0;padding:8px 12px}
+  #game.storyq .question .hy{font-size:22px}
+  #game.storyq{gap:8px}
+  .choice small{display:block;font-size:12px;font-weight:normal;color:#607d8b}
+  .choice:active{transform:translateY(4px);box-shadow:0 1px 0 var(--main-d)}
+  .choice.right{background:#c8f7c5}.choice.wrong{background:#ffd6cf;animation:shake .35s}
+  .choice:disabled{opacity:.55}.choice.right:disabled{opacity:1}
+  .choice .k{display:none;position:absolute;left:10px;top:6px;font-size:12px;color:#90a4ae;font-weight:normal;font-family:system-ui,sans-serif}
+  .choices.long .choice .k{top:50%;transform:translateY(-50%);font-size:14px}
+  @media (hover:hover) and (pointer:fine){.choice .k{display:block}}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #msg{text-align:left;font-size:15px;font-weight:bold;min-height:24px;margin:0;line-height:1.6}
+  #msg:not(:empty){background:#fff;border-radius:12px;padding:8px 10px}
+  #msg.good{color:var(--good)}#msg.bad{color:var(--bad)}
+  #msg .rei{display:block;color:#455a64;font-weight:normal;font-size:14px}
+  .wk .question,.wk .choice,.wk #msg,.wk .wrongs,.say,.sub,.note,#resText,.event,ol{word-break:keep-all;overflow-wrap:anywhere}
+  ruby rt{font-size:.55em;font-weight:normal}
+  .event{text-align:center;background:#1f6e3f;color:#fff;border-radius:16px;padding:8px;font-size:17px;font-weight:bold}
+  .event.up{background:#e65100}
+  .stars{text-align:center;font-size:56px;letter-spacing:6px}.stars .off{filter:grayscale(1);opacity:.3}
+  .center{text-align:center}
+  .wrongs{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:14px;line-height:1.5}
+  .wrongs div{background:#fff;border-radius:12px;padding:6px 10px}
+  .zoo{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .zk{background:#fff;border-radius:14px;padding:6px 2px;text-align:center;font-size:12px;line-height:1.3}
+  .zk .pic{font-size:32px;line-height:1.2}
+  .zk.lock{background:#eceff1;color:#90a4ae}.zk.lock .pic{filter:brightness(0) opacity(.25)}
+  .kinds{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:14px}
+  .kinds div{background:#fff;border-radius:10px;padding:6px 10px}
+  ol{margin:0;padding-left:1.3em;line-height:1.8;font-size:16px}
+  @media (max-width:370px){.question .hy{font-size:24px}.question .hy.l{font-size:20px}.choice{font-size:18px}.question .scene{font-size:16px}}
+  @media (max-height:700px){.question{min-height:90px}.choices.long .choice{min-height:46px;padding-top:5px;padding-bottom:5px;line-height:1.4}.choices.long{gap:7px}#msg{font-size:14px}}
+  @media (prefers-reduced-motion:reduce){.choice.wrong{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="title" class="screen on">
+    <h1>🦁 ことわざ どうぶつえん</h1>
+    <div class="panel bubble"><div class="who">🧑‍🌾</div><div class="say">わたしは えんちょう。ことわざを おぼえるたびに、どうぶつえんに なかまが ふえるよ。とけば とくほど むずかしい もんだいが でるよ！</div></div>
+    <p class="sub">なんねんせいの ことばに する？</p>
+    <div class="grades" id="grades"></div>
+    <p class="note" id="gradeNote"></p>
+    <button class="big" id="btnAdv">▶ ぼうけん（おまかせ）</button>
+    <button class="big ghost" id="btnUnits" style="font-size:19px">📚 もんだいを えらぶ</button>
+    <button class="big ghost" id="btnZoo" style="font-size:19px">🐘 どうぶつえん</button>
+    <div class="row">
+      <button class="big ghost" id="btnHow" style="font-size:18px">❓ あそびかた</button>
+      <button class="big ghost" id="btnSound" style="font-size:18px">🔊 おと：あり</button>
+    </div>
+  </section>
+
+  <section id="how" class="screen">
+    <h1 style="font-size:26px">❓ あそびかた</h1>
+    <div class="panel"><ol>
+      <li>「ぼうけん」は、えらんだ がくねんの いろいろな もんだいが 10もん でるよ。</li>
+      <li>いみ あて・あなうめ・ばめん あて・にた いみ などの もんだいに、それぞれ レベル1〜5が あるよ。せいかいが つづくと むずかしく なるよ。</li>
+      <li>さいしょの 1かいで せいかいした ことばは「おぼえた」に なって、6こ おぼえるごとに どうぶつが 1ぴき ふえるよ。</li>
+      <li>がくねんの もんだいの 7わりが レベル3に なると、つぎの がくねんが ひらくよ。</li>
+      <li>パソコンでは すうじキー 1〜4 で えらび、Enter で つぎへ すすめるよ。</li>
+    </ol></div>
+    <div class="panel">
+      <p class="note" style="text-align:left">おうちの かたへ：1〜3年はことわざ（3年は故事成語も）、4〜6年はことわざ・慣用句・四字熟語・故事成語です。お子さんの学年から始めたいときは、下のボタンで学年をひらけます。進み具合はこのブラウザの中だけに保存され、外には送られません。</p>
+      <button class="big ghost" id="btnUnlockAll" style="font-size:16px;margin-top:8px">🔓 すべての がくねんを ひらく</button>
+    </div>
+    <button class="big" id="btnHowBack">わかった！</button>
+  </section>
+
+  <section id="unitSel" class="screen">
+    <div class="topbar"><button id="btnUnitsBack">◀ もどる</button><span id="unitGradeName"></span><span></span></div>
+    <div class="grades" id="grades2"></div>
+    <div class="units" id="unitList"></div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="topbar"><button id="btnQuit">◀ もどる</button><span id="qno"></span><span id="score"></span></div>
+    <div class="dots" id="dots"></div>
+    <div class="info"><span id="unitInfo"></span><span id="learnInfo"></span></div>
+    <div class="panel question" id="question"></div>
+    <div class="choices" id="choices"></div>
+    <p id="msg" aria-live="polite"></p>
+  </section>
+
+  <section id="result" class="screen">
+    <h1 style="font-size:28px">🎉 10もん クリア！</h1>
+    <div class="panel">
+      <div class="stars" id="resStars"></div>
+      <p class="center" id="resText" style="font-size:18px;margin:4px 0"></p>
+      <div id="resWrong"></div>
+    </div>
+    <div id="resEvents" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="panel bubble"><div class="who">🧑‍🌾</div><div class="say" id="resSay"></div></div>
+    <button class="big" id="btnAgain">🔁 もういちど</button>
+    <button class="big ghost" id="btnTop">🏠 タイトルへ</button>
+  </section>
+
+  <section id="zooScr" class="screen">
+    <div class="topbar"><button id="btnZooBack">◀ もどる</button><span id="zooCount"></span><span></span></div>
+    <h2>🐘 どうぶつえん</h2>
+    <p class="note" id="zooNote"></p>
+    <div class="zoo" id="zoo"></div>
+    <div class="panel"><p class="note" style="margin-bottom:6px">おぼえた ことば</p><div class="kinds" id="kinds"></div></div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const EDITION = "free";
+  const MAX_GRADE = EDITION === "full" ? 6 : 3;
+  const STORE_KEY = "kotowaza_zoo_v1";   // 初版と同じ キー（v2 で なかみを うつしかえる）
+  const ROUND = 10, PER_ANIMAL = 6;
+
+  // ===== どうぐ =====
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // ふりがな：《漢字=かんじ》
+  const mk = s => String(s).replace(/《([^=《》]+)=([^《》]+)》/g, "<ruby>$1<rt>$2</rt></ruby>");
+  const plain = s => String(s).replace(/《([^=《》]+)=[^《》]+》/g, "$1");
+
+  // ===== ことばデータ（grades/g*.js が K() を よぶ） =====
+  // 1行 1こ：しゅるい|表記|よみ|いみ|あなうめ（[ ]が あな）|まちがい3つ（,）|ばめん|れいぶん|同じ いみの 組|ゆらい（故事成語）
+  const IT = [], PAIRS = [];
+  function K(g, txt, opt = {}) {
+    let n = 0;
+    txt.trim().split("\n").forEach(line => {
+      if (!line.trim()) return;
+      const [kind, hyo, yomi, imi, ana, wr, scene, rei, grp, yurai] = line.trim().split("|");
+      const m = ana.match(/^(.*)\[(.+)\](.*)$/);
+      const id = `g${g}_${n++}`;
+      IT.push({ id, g, kind, hyo, yomi, imi, pre: m[1], ans: m[2], post: m[3], wrong: wr.split(","), scene, rei, grp: grp || id, yurai: yurai || "" });
+    });
+    (opt.pairs || []).forEach(p => PAIRS.push(p));
+  }
+  // 1ねんせいの ことば（初版の 40こ。じゅんばんを かえない：初版の 保存データの 番号と 対応する）
+// 1行 1こ：しゅるい|表記|よみ|いみ|あなうめ|まちがい|ばめん|れいぶん|同じ いみの 組|ゆらい
+K(1, `
+ことわざ|犬も歩けば棒に当たる|いぬも あるけば ぼうに あたる|なにかを すると、おもいがけない ことに であう|いぬも あるけば [ぼう]に あたる|いし,かべ,くるま|さんぽに でかけたら、ぐうぜん ひっこした ともだちに あえた。|でかけて みたら ぐうぜん ともだちに あえた。いぬも あるけば ぼうに あたる だね。||
+ことわざ|猿も木から落ちる|さるも きから おちる|じょうずな ひとでも しっぱいする ことが ある|さるも [き]から おちる|やね,やま,はし|なわとびの めいじんの おねえちゃんが、きょうは 1かいめで ひっかかった。|かけっこが いちばんの ゆうたくんが ころんだ。さるも きから おちる だね。|jouzu|
+ことわざ|猫に小判|ねこに こばん|ねうちが わからない ひとに よいものを あげても むだ|ねこに [こばん]|おかし,ほうき,まくら|えほんに きょうみの ない あかちゃんに、とても たかい えほんを あげた。|ほんを よまない ひとに じしょを あげても、ねこに こばん だよ。|neuchi|
+ことわざ|石の上にも三年|いしの うえにも さんねん|がまんして つづければ いつか うまくいく|いしの うえにも [さんねん]|みっか,ひとつき,いちにち|まいにち ピアノの れんしゅうを つづけたら、むずかしい きょくが ひけるように なった。|すいえいは まだ にがてだけど、いしの うえにも さんねん。つづけて みよう。|tsuzuke|
+ことわざ|急がば回れ|いそがば まわれ|いそぐ ときほど、あんぜんな やりかたが けっきょく はやい|いそがば [まわれ]|はしれ,とべ,すすめ|ちかみちの ぬかるみで ころんで、とおまわりした ひとより おそく ついた。|いそいで いる ときこそ、ゆっくり たしかめよう。いそがば まわれ だよ。|mawa|
+ことわざ|早起きは三文の徳|はやおきは さんもんの とく|はやおきすると いいことが ある|はやおきは [さんもん]の とく|ごもん,じゅうもん,ひゃくもん|はやく おきて さんぽしたら、きれいな にじが みえた。|あさ はやく おきたら、すてきな あさやけが みられた。はやおきは さんもんの とく だね。||
+ことわざ|花より団子|はなより だんご|みためより、じっさいに やくだつ ものが いい|はなより [だんご]|おにぎり,せんべい,おもち|おはなみに いったのに、さくらより おべんとうに むちゅうに なった。|おまつりで はなびより やたいの たべものばかり みて いた。はなより だんご だね。||
+ことわざ|二兎を追う者は一兎をも得ず|にとを おうものは いっとをも えず|いっぺんに ふたつ ねらうと、どちらも うまくいかない|にとを おうものは [いっと]をも えず|さんと,ひゃくと,せんと|ゲームと しゅくだいを いっしょに やろうと したら、どちらも おわらなかった。|サッカーと やきゅうを いっぺんに がんばったら、どちらも うまく ならなかった。にとを おうものは いっとをも えず だね。|nito|
+ことわざ|ちりも積もれば山となる|ちりも つもれば やまと なる|ちいさな ことでも つみかさねると おおきくなる|ちりも つもれば [やま]と なる|うみ,かわ,もり|まいにち 10えんずつ ちょきんしたら、1ねんで たくさん たまった。|まいにち かんじを 1つずつ おぼえたら、たくさん かけるように なった。ちりも つもれば やまと なる だね。||
+ことわざ|七転び八起き|ななころび やおき|なんど しっぱいしても、また たちあがる|ななころび [やおき]|やすみ,ねぞう,おしまい|じてんしゃの れんしゅうで なんかい ころんでも、また のって とうとう のれた。|さかあがりが できるまで なんども ちょうせんした。ななころび やおき だね。||
+ことわざ|時は金なり|ときは かねなり|じかんは おかねと おなじくらい たいせつ|ときは [かね]なり|いし,みず,ほし|だらだら すごさずに、じかんを たいせつに つかおうと きめた。|ゲームばかり して いたら いちにちが おわっちゃった。ときは かねなり だよ。||
+ことわざ|笑う門には福来る|わらうかどには ふくきたる|いつも にこにこ している いえには しあわせが くる|わらうかどには [ふく]きたる|おに,ねこ,あめ|いつも わらいごえが きこえる いえに、うれしい ことが つづいた。|こまった ときこそ にこにこ しよう。わらうかどには ふくきたる だよ。||
+ことわざ|百聞は一見にしかず|ひゃくぶんは いっけんに しかず|なんども きくより、いちど みるほうが よく わかる|ひゃくぶんは [いっけん]に しかず|いっぽ,いっかい,いちにち|ずかんで よんでも わからなかった ぞうの おおきさが、どうぶつえんで みて よく わかった。|はなしを きくより、じっさいに みに いこう。ひゃくぶんは いっけんに しかず だよ。||
+ことわざ|善は急げ|ぜんは いそげ|よいと おもった ことは すぐに やろう|ぜんは [いそげ]|やすめ,まて,ねむれ|おばあちゃんに おれいの てがみを かこうと おもったので、すぐに かいた。|こまって いる ともだちを てつだおう。ぜんは いそげ だよ。|isoge|
+ことわざ|雨降って地固まる|あめふって じかたまる|もめごとの あとは、かえって なかよく なる|あめふって [じ]かたまる|き,みず,かぜ|けんかした ともだちと はなしあったら、まえより なかよく なった。|けんかの あと、もっと なかよしに なれた。あめふって じかたまる だね。||
+ことわざ|三人寄れば文殊の知恵|さんにん よれば もんじゅの ちえ|みんなで かんがえると、よい かんがえが うかぶ|さんにん よれば もんじゅの [ちえ]|ちから,こえ,ごはん|ひとりで わからなかった パズルが、ともだちと かんがえたら とけた。|みんなで そうだん しよう。さんにん よれば もんじゅの ちえ だよ。||
+ことわざ|井の中の蛙大海を知らず|いのなかの かわず たいかいを しらず|せまい せかいしか しらず、ひろい せかいを しらない|いのなかの [かわず] たいかいを しらず|さかな,かめ,かに|クラスで いちばん はやいと じまんして いたけど、たいかいに でたら もっと はやい こが たくさん いた。|がっこうの そとにも すごい ひとは たくさん いるよ。いのなかの かわず たいかいを しらず に ならないようにね。||
+ことわざ|かっぱの川流れ|かっぱの かわながれ|めいじんでも しっぱいする ことが ある|かっぱの [かわ]ながれ|うみ,やま,そら|りょうりが とくいな おとうさんが、きょうは たまごやきを こがした。|およぎの とくいな せんせいが みずを のんじゃった。かっぱの かわながれ だね。|jouzu|
+ことわざ|馬の耳に念仏|うまの みみに ねんぶつ|いくら いいきかせても ききめが ない|うまの [みみ]に ねんぶつ|はな,め,しっぽ|なんど「かたづけてね」と いっても、おとうとは きいて くれない。|なんど ちゅういしても きかないなんて、うまの みみに ねんぶつ だね。|mimi|
+ことわざ|転ばぬ先の杖|ころばぬ さきの つえ|しっぱいしないように、まえもって じゅんびする|ころばぬ さきの [つえ]|くつ,かさ,ぼうし|えんそくの まえに、あめに そなえて かっぱを かばんに いれた。|わすれものが ないように まえの ひに じゅんび しよう。ころばぬ さきの つえ だよ。|youjin|
+ことわざ|豚に真珠|ぶたに しんじゅ|ねうちの わからない ひとには、りっぱな ものも やくに たたない|ぶたに [しんじゅ]|どんぐり,りんご,わら|おんがくに きょうみの ない ひとに、コンサートの チケットを あげた。|そのよさが わからない ひとに あげても、ぶたに しんじゅ だよ。|neuchi|
+ことわざ|鬼に金棒|おにに かなぼう|つよい ものが、さらに つよく なる|おにに [かなぼう]|まめ,かさ,ふえ|あしの はやい せんしゅが、あたらしい くつを はいて もっと はやく なった。|ちからもちの きみが てつだって くれるなら、おにに かなぼう だ！||
+ことわざ|泣きっ面に蜂|なきっつらに はち|わるい ことに、さらに わるい ことが かさなる|なきっつらに [はち]|ちょう,とんぼ,せみ|ころんで ないて いたら、あめまで ふって きた。|わすれものを した うえに ころんじゃった。なきっつらに はち だよ。|nakittsura|
+ことわざ|能ある鷹は爪を隠す|のう ある たかは つめを かくす|ほんとうに ちからの ある ひとは、それを じまんしない|のう ある たかは [つめ]を かくす|はね,め,たまご|おとなしい となりの せきの こが、じつは そろばんの めいじんだった。|あんなに すごいのに じまんしないなんて、のう ある たかは つめを かくす だね。||
+ことわざ|灯台下暗し|とうだい もと くらし|みぢかな ことは かえって きづきにくい|とうだい [もと] くらし|うえ,そと,よこ|さがして いた めがねが、じぶんの あたまの うえに のって いた。|さがしものが じぶんの ポケットに あった。とうだい もと くらし だね。||
+ことわざ|覆水盆に返らず|ふくすい ぼんに かえらず|いちど して しまった ことは、もとに もどせない|ふくすい [ぼん]に かえらず|いえ,やま,うみ|いって しまった いじわるな ことばは、あとから けせない。|いちど こわれた ものは もどらない。ふくすい ぼんに かえらず だよ。||
+ことわざ|好きこそものの上手なれ|すきこそ ものの じょうずなれ|すきな ことは ねっしんに やるので、じょうずに なる|すきこそ ものの [じょうず]なれ|へた,おわり,はじめ|でんしゃが だいすきな こが、えきの なまえを ぜんぶ おぼえた。|えを かくのが だいすきだから どんどん うまく なるね。すきこそ ものの じょうずなれ だ。||
+ことわざ|頭隠して尻隠さず|あたま かくして しり かくさず|わるい ことの いちぶだけ かくして、ぜんぶ かくした つもりで いる|あたま かくして [しり] かくさず|て,あし,かお|おかしを たべた ことを かくしたのに、くちの まわりに チョコが ついて いた。|テストを かくしたのに、ランドセルから はみでて いた。あたま かくして しり かくさず だね。||
+ことわざ|虎の威を借る狐|とらの いを かる きつね|つよい ひとの ちからを たよりに いばる|とらの いを かる [きつね]|うさぎ,ねずみ,たぬき|おにいちゃんが そばに いる ときだけ、おとうとが いばって いる。|せんせいの なまえを だして いばるなんて、とらの いを かる きつね だよ。||
+ことわざ|蛙の子は蛙|かえるの こは かえる|こどもは おやに にる|かえるの こは [かえる]|さかな,とり,へび|かたづけの にがてな おとうさんの こどもも、へやを ちらかして ばかり いる。|おとうさんも ぼくも かたづけが にがて。かえるの こは かえる だね。|kaeru|
+ことわざ|雀百まで踊り忘れず|すずめ ひゃくまで おどり わすれず|ちいさい ころに みについた ことは、おとなに なっても わすれない|すずめ ひゃくまで [おどり] わすれず|うた,ごはん,なまえ|こどもの ころに ならった こまの まわしかたを、おじいちゃんは いまでも おぼえて いる。|おばあちゃんは むかし ならった あやとりが いまも じょうず。すずめ ひゃくまで おどり わすれず だね。|suzume|
+ことわざ|情けは人のためならず|なさけは ひとの ためならず|ひとに やさしく すると、めぐりめぐって じぶんにも よい ことが ある|なさけは [ひと]の ためならず|おに,いぬ,くに|まえに てつだって あげた ともだちが、こんどは わたしを たすけて くれた。|こまって いる ひとを たすけよう。なさけは ひとの ためならず だよ。||
+ことわざ|口は災いの元|くちは わざわいの もと|よけいな ことを いうと、わるい ことが おこる|[くち]は わざわいの もと|て,め,あし|ないしょの はなしを うっかり いって、ともだちを おこらせて しまった。|いわなくて いい ことは いわない。くちは わざわいの もと だよ。||
+ことわざ|えびで鯛を釣る|えびで たいを つる|すこしの もので、おおきな とくを する|えびで [たい]を つる|かに,いか,たこ|あめを 1こ あげたら、おかえしに おおきな ケーキを もらった。|シール 1まいで おもちゃを もらえたなんて、えびで たいを つる だね。||
+ことわざ|立つ鳥跡を濁さず|たつ とり あとを にごさず|たちさる ときは、あとしまつを きれいに する|たつ とり あとを [にごさず]|わすれず,みおくらず,ふりむかず|キャンプから かえる まえに、みんなで ごみを ひろって きれいに した。|ひっこす まえに へやを ぴかぴかに しよう。たつ とり あとを にごさず だよ。||
+ことわざ|月とすっぽん|つきと すっぽん|ふたつの ものが、くらべものに ならないほど ちがう|[つき]と すっぽん|ほし,そら,たいよう|プロの がかの えと、ぼくの らくがきでは、くらべものに ならない。|おみせの ケーキと ぼくが つくった ケーキでは、つきと すっぽん だ。||
+ことわざ|とらぬ狸の皮算用|とらぬ たぬきの かわざんよう|まだ てに はいって いない ものを あてにして、けいかくを たてる|とらぬ [たぬき]の かわざんよう|きつね,うさぎ,くま|まだ もらって いない おとしだまで、なにを かうか きめて いる。|まだ かっても いないのに ごほうびの はなしを するなんて、とらぬ たぬきの かわざんよう だよ。||
+ことわざ|石橋をたたいて渡る|いしばしを たたいて わたる|とても ようじんぶかく、ものごとを する|いしばしを [たたいて] わたる|はしって,とんで,ねて|わすれものが ないか、ランドセルの なかみを 3かいも たしかめた。|しゅくだいを なんども みなおすなんて、いしばしを たたいて わたる だね。|youjin|
+ことわざ|鶴の一声|つるの ひとこえ|えらい ひとの ひとことで、ものごとが きまる|[つる]の ひとこえ|すずめ,からす,はと|なかなか きまらなかった あそびが、せんせいの ひとことで すぐに きまった。|おばあちゃんの「みんなで いこう」で きまった。つるの ひとこえ だね。||
+ことわざ|弘法にも筆の誤り|こうぼうにも ふでの あやまり|じょうずな ひとでも まちがえる ことが ある|こうぼうにも [ふで]の あやまり|すみ,かみ,はし|しゅうじの じょうずな せんせいが、こくばんの じを かきまちがえた。|かんじはかせの おにいちゃんが かきまちがえた。こうぼうにも ふでの あやまり だね。|jouzu|
+`, { pairs: [["急がば回れ", "善は急げ"]] });
+
+// 2ねんせいの ことば（ことわざ 40こ）。せつめいは ひらがなと 1年の かん字・わかちがき
+// 1行 1こ：しゅるい|表記|よみ|いみ|あなうめ|まちがい|ばめん|れいぶん|同じ いみの 組|ゆらい
+K(2, `
+ことわざ|鳶が鷹を生む|とびが たかを うむ|ふつうの おやから、とても すぐれた 子が 生まれる|とびが [たか]を うむ|すずめ,からす,はと|はしるのが にがてな おやの 子が、かけっこで 一ばんに なった。|ふつうの いえから 金メダルの せんしゅが 出た。とびが たかを うむ だね。|tobi|
+ことわざ|思い立ったが吉日|おもいたったが きちじつ|やろうと おもった ときに、すぐ はじめるのが よい|おもいたったが [きちじつ]|げつようび,たんじょうび,にちようび|「きょうから 日きを つけよう」と きめて、その よる すぐに かきはじめた。|やりたいと おもったら きょうから はじめよう。おもいたったが きちじつ だよ。|isoge|
+ことわざ|果報は寝て待て|かほうは ねて まて|しあわせは、あせらずに まって いれば やって くる|かほうは [ねて] まて|はしって,ないて,うたって|できる ことは ぜんぶ やったので、あとは けっかを のんびり まつ ことに した。|やれる ことは やったから、かほうは ねて まて だね。|matsu|
+ことわざ|案ずるより産むがやすし|あんずるより うむが やすし|しんぱいして いた ことも、やって みると あんがい かんたん|あんずるより うむが [やすし]|たかし,おもし,かなし|はじめての おつかいは こわかったけど、いって みたら すぐに おわった。|ドキドキしたけど、やって みたら かんたんだった。あんずるより うむが やすし だね。||
+ことわざ|後悔先に立たず|こうかい さきに たたず|おわって しまってから くやんでも、もう おそい|こうかい [さき]に たたず|あと,よこ,うえ|テストの まえに あそんで ばかり いて、あとで くやしい おもいを した。|もっと れんしゅう すれば よかった。こうかい さきに たたず だ。|kokai|
+ことわざ|腐っても鯛|くさっても たい|ほんとうに よい ものは、すこし わるく なっても ねうちが ある|くさっても [たい]|あじ,さば,いわし|けがから もどった ベテランの せんしゅが、やっぱり 一ばん 上手だった。|年を とっても さすがの うでまえ。くさっても たい だね。||
+ことわざ|二階から目薬|にかいから めぐすり|おもうように いかず、もどかしい こと|にかいから [めぐすり]|みずやり,はみがき,かみなり|たかい たなの 上の はこを ながい ぼうで とろうと したけど、あと すこしの ところで うまく いかない。|そんな やりかたでは、にかいから めぐすり だよ。||
+ことわざ|のれんに腕押し|のれんに うでおし|いくら はたらきかけても、てごたえが ない|のれんに [うで]おし|あし,あたま,ゆび|なんど たのんでも、「うん」と いうだけで ちっとも うごいて くれない。|いくら いっても へんじだけ。のれんに うでおし だよ。|kugi|
+ことわざ|ぬかに釘|ぬかに くぎ|いくら いっても、てごたえも ききめも ない|ぬかに [くぎ]|はし,ふで,ほね|なんど ちゅういしても、まったく かわらない。|いくら いっても わすれて しまう。ぬかに くぎ だね。|kugi|
+ことわざ|失敗は成功のもと|しっぱいは せいこうの もと|しっぱいから まなべば、つぎに うまく いく|しっぱいは [せいこう]の もと|ねぼう,けんか,おやつ|けんばんハーモニカで まちがえた ところを なおして、つぎは ぜんぶ ひけた。|まちがえても だいじょうぶ。しっぱいは せいこうの もと だよ。||
+ことわざ|習うより慣れよ|ならうより なれよ|人に おそわるより、じっさいに やって みる ほうが よく おぼえる|ならうより [なれよ]|ねむれ,わすれよ,すわれ|せつめいを きくより、なんども のって みたら 一りんしゃに のれた。|ほんを よむより、まず やって みよう。ならうより なれよ だよ。||
+ことわざ|良薬は口に苦し|りょうやくは くちに にがし|ためになる ちゅういは、きく ときは つらい|りょうやくは [くち]に にがし|め,みみ,て|せんせいに きびしく いわれたけど、その おかげで 上手に なった。|きびしい ことばも ありがたい。りょうやくは くちに にがし だね。||
+ことわざ|便りのないのはよい便り|たよりの ないのは よい たより|しらせが ないのは、ぶじで いる しょうこ|たよりの ないのは [よい] たより|わるい,おそい,ひどい|とおくに すむ おにいさんから れんらくが ないのは、げん気な しょうこだ。|れんらくが ないのは あんしんだね。たよりの ないのは よい たより。||
+ことわざ|寝耳に水|ねみみに みず|まったく おもいがけない ことに、とても おどろく|ねみみに [みず]|ゆ,かぜ,すな|あした ひっこすと きゅうに きいて、とても びっくりした。|そんな はなし、ねみみに みず だよ！|totsuzen|
+ことわざ|藪から棒|やぶから ぼう|とつぜん ものごとを する こと|やぶから [ぼう]|へび,ねこ,とり|あいさつも なく、きゅうに「あした あそべる？」と きかれた。|いきなり どうしたの。やぶから ぼう だね。|totsuzen|
+ことわざ|住めば都|すめば みやこ|どんな ところでも、すんで なれれば よい ところに おもえる|すめば [みやこ]|いなか,やま,うみ|ひっこした ばかりの ころは いやだったけど、いまは この 町が 大すき。|さいしょは ふあんだったけど、すめば みやこ だね。||
+ことわざ|待てば海路の日和あり|まてば かいろの ひより あり|あせらずに まって いれば、よい ことが やって くる|まてば かいろの [ひより] あり|あらし,ゆうひ,よぞら|なかなか 見られなかった ほたるが、さいごの 日に たくさん 見られた。|あきらめずに まとう。まてば かいろの ひより あり だよ。|matsu|
+ことわざ|一寸の虫にも五分の魂|いっすんの むしにも ごぶの たましい|小さくて よわい ものにも、それなりの こころや いじが ある|いっすんの むしにも ごぶの [たましい]|ちから,いのち,すがた|小さい 一年生が、いじわるを する 六年生に「やめて」と はっきり いった。|小さくても まけないぞ。いっすんの むしにも ごぶの たましい だ。||
+ことわざ|帯に短したすきに長し|おびに みじかし たすきに ながし|ちゅうとはんぱで、どちらにも やくに たたない|おびに みじかし たすきに [ながし]|ふとし,ほそし,おもし|この ひもは、くつひもには ながすぎて、なわとびには みじかすぎる。|ちょうど いい つかいみちが ない。おびに みじかし たすきに ながし だ。||
+ことわざ|縁の下の力持ち|えんの したの ちからもち|人に 見えない ところで、みんなの ために がんばる 人|えんの したの [ちから]もち|お金,よく,きも|うんどうかいの あと、だれも 見て いない ところで ごみを ひろって くれた 人が いた。|じゅんびを ずっと して くれた きみは、えんの したの ちからもち だね。||
+ことわざ|出る杭は打たれる|でる くいは うたれる|目立つ 人は、ほかの 人から せめられやすい|でる [くい]は うたれる|くぎ,いし,き|ひとりだけ ちがう いけんを いったら、みんなから いろいろ いわれた。|目立つと たいへんだね。でる くいは うたれる だ。||
+ことわざ|隣の花は赤い|となりの はなは あかい|人の ものは なんでも よく 見える|となりの [はな]は あかい|くさ,き,いし|ともだちの ふでばこの ほうが、じぶんのより すてきに 見える。|じぶんの も すてきなのに。となりの はなは あかい だね。|tonari|
+ことわざ|隣の芝生は青い|となりの しばふは あおい|人の ものや くらしは、なんでも よく 見える|となりの [しばふ]は あおい|はたけ,いけ,やね|ともだちの いえの ほうが、ひろくて たのしそうに 見える。|じぶんの いえも いい ところが あるよ。となりの しばふは あおい だね。|tonari|
+ことわざ|焼け石に水|やけいしに みず|すこしの たすけでは、まったく ききめが ない|やけいしに [みず]|ゆき,すな,かぜ|しゅくだいが たくさん あるのに、5ふんだけ やっても おわらない。|この ぐらいでは、やけいしに みず だね。||
+ことわざ|医者の不養生|いしゃの ふようじょう|人には いうのに、じぶんでは できて いない こと|いしゃの [ふようじょう]|ふしんせつ,ふあんしん,ふしぎ|「はやく ねなさい」と いう おとうさんが、まい日 よふかしを して いる。|人には いうのに じぶんは できて いない。いしゃの ふようじょう だね。|kouya|
+ことわざ|光陰矢のごとし|こういん やの ごとし|月日が たつのは とても はやい|こういん [や]の ごとし|かめ,くも,かぜ|ついこの あいだ 入学したのに、もう 二年生の おわりに なった。|一年なんて あっと いうまだね。こういん やの ごとし だ。|toki|
+ことわざ|雨垂れ石を穿つ|あまだれ いしを うがつ|小さな ちからでも、つづければ 大きな ことが できる|あまだれ [いし]を うがつ|き,つち,すな|まい日 すこしずつ はしったら、マラソンを さいごまで はしれた。|まい日の れんしゅうが 力に なる。あまだれ いしを うがつ だよ。|tsuzuke|
+ことわざ|言わぬが花|いわぬが はな|はっきり いわない ほうが、かえって よい ことも ある|いわぬが [はな]|はち,はら,かね|あしたの プレゼントの 中みは、ないしょに して おいた ほうが たのしい。|ぜんぶ いって しまうより、いわぬが はな だよ。||
+ことわざ|聞くは一時の恥聞かぬは一生の恥|きくは いっときの はじ きかぬは いっしょうの はじ|わからない ことは、はずかしがらずに きいた ほうが よい|きくは いっときの はじ きかぬは [いっしょう]の はじ|いちにち,いちねん,いっぷん|わからない ところを、じゅぎょうの あとで 先生に きいて みた。|はずかしがらずに きこう。きくは いっときの はじ きかぬは いっしょうの はじ だよ。||
+ことわざ|猫の手も借りたい|ねこの ても かりたい|とても いそがしくて、だれでも いいから 手つだって ほしい|[ねこ]の ても かりたい|いぬ,さる,くま|おみせに おきゃくさんが たくさん きて、おじさんは 大いそがしだった。|きょうは いそがしいね。ねこの ても かりたい くらいだ。||
+ことわざ|どんぐりの背比べ|どんぐりの せいくらべ|どれも おなじ くらいで、とくに すぐれた ものが ない|[どんぐり]の せいくらべ|きのこ,たけのこ,まつぼっくり|クラスの みんなの テストの てんが、だいたい おなじ くらいだった。|だれが 一ばんでも かわらない。どんぐりの せいくらべ だね。|dongri|
+ことわざ|棚からぼたもち|たなから ぼたもち|なにも しないのに、おもいがけない よい ことが ある|たなから [ぼたもち]|おにぎり,せんべい,だんご|いえで のんびり して いたら、しんせきから おかしが どっさり とどいた。|ラッキー！ たなから ぼたもち だね。|tana|
+ことわざ|芸は身を助ける|げいは みを たすける|とくいな ことが、こまった ときに やくに たつ|げいは みを [たすける]|かくす,こまらせる,わすれる|ことばの つうじない くにで、とくいな えを かいて みちを たずねる ことが できた。|ならって いて よかった。げいは みを たすける だね。||
+ことわざ|三つ子の魂百まで|みつごの たましい ひゃくまで|小さい ころの せいかくは、大人に なっても かわらない|みつごの たましい [ひゃく]まで|じゅう,さん,ろく|小さい ころ まけずぎらいだった おじいちゃんは、いまも しょうぎで まけると とても くやしがる。|せいかくは かわらないね。みつごの たましい ひゃくまで だ。|suzume|
+ことわざ|後の祭り|あとの まつり|まにあわなくて、もう どうにも ならない こと|あとの [まつり]|おどり,うた,はなび|しめきりが すぎてから、えの コンクールに 出そうと おもった。|いまから いっても、あとの まつり だよ。|kokai|
+ことわざ|人のふり見て我がふり直せ|ひとの ふり みて わが ふり なおせ|人の よくない ところを 見て、じぶんも 気を つける|ひとの ふり みて わが ふり [なおせ]|わすれよ,まねよ,わらえ|ろうかを はしって ころんだ 子を 見て、じぶんも 気を つけようと おもった。|じぶんも 気を つけよう。ひとの ふり みて わが ふり なおせ だね。|hitofuri|
+ことわざ|楽あれば苦あり|らく あれば く あり|たのしい ことの あとには、つらい ことも ある|らく あれば [く] あり|ゆめ,はら,そら|なつやすみに たくさん あそんだら、さいごに しゅくだいで たいへんだった。|あそんだ あとは がんばる ばんだ。らく あれば く あり だね。||
+ことわざ|犬猿の仲|けんえんの なか|とても なかが わるい こと|けんえんの [なか]|かお,みち,こえ|あの 二人は あうと すぐ けんかを する。|いつも けんかばかり。まるで けんえんの なか だね。||
+ことわざ|蛙の面に水|かえるの つらに みず|なにを されても、いわれても へいきな ようす|かえるの つらに [みず]|ゆ,どろ,すな|なんど しかられても、おとうとは けろっと して いる。|ぜんぜん こたえて いない。かえるの つらに みず だね。|mimi|
+ことわざ|虻蜂取らず|あぶはち とらず|二つ とも ほしがって、どちらも 手に はいらない|あぶはち [とらず]|あつめず,とばず,さわらず|サッカーと やきゅうの どちらの 中けいも 見ようと して、どちらも 見のがした。|よくばると、あぶはち とらず に なるよ。|nito|
+`, { pairs: [["蛙の子は蛙", "鳶が鷹を生む"]] });
+
+// 3年生の ことば（ことわざ 32こ・故事成語 8こ）。せつめいは 1・2年の漢字を使い、わかちがきは しない
+// 1行 1こ：しゅるい|表記|よみ|いみ|あなうめ|まちがい|ばめん|れいぶん|同じ いみの 組|ゆらい
+K(3, `
+ことわざ|紺屋の白袴|こうやの しろばかま|人のためにいそがしく、自分のことには手が回らないこと|こうやの [しろ]ばかま|あか,くろ,あお|ペンキやさんの家のかべが、はげたままになっている。|人の家ばかりぬっていて、自分の家はそのまま。こうやの しろばかま だね。|kouya|
+ことわざ|後は野となれ山となれ|あとは のと なれ やまと なれ|今さえよければ、あとはどうなってもかまわない|あとは のと なれ [やま]と なれ|うみ,かわ,もり|あそんだおもちゃを、かたづけずに帰ってしまった。|あとのことを考えないなんて、あとは のと なれ やまと なれ だよ。||
+ことわざ|下手の横好き|へたの よこずき|上手ではないのに、それがとてもすきなこと|へたの [よこ]ずき|たて,まえ,うしろ|お父さんは、つりがだいすきだけど、一ぴきもつれたことがない。|上手じゃないけど楽しいんだ。へたの よこずき だね。||
+ことわざ|蒔かぬ種は生えぬ|まかぬ たねは はえぬ|何もしなければ、よいけっかは生まれない|まかぬ [たね]は はえぬ|みず,つち,はな|れんしゅうをしないで、しあいにかちたいと言っている。|がんばらないと何も生まれないよ。まかぬ たねは はえぬ だ。||
+ことわざ|備えあれば憂いなし|そなえ あれば うれい なし|ふだんからじゅんびをしておけば、しんぱいはいらない|そなえ あれば [うれい] なし|わらい,ねがい,まよい|じしんにそなえて、水やかいちゅう電とうをよういしておいた。|いざというときのために、そなえ あれば うれい なし だよ。|youjin|
+ことわざ|念には念を入れよ|ねんには ねんを いれよ|大じなことは、よく気をつけてたしかめなさい|ねんには ねんを [いれよ]|すてよ,わすれよ,かくせよ|出かける前に、もう一ど まどのかぎをたしかめた。|もう一回見ておこう。ねんには ねんを いれよ だね。|youjin|
+ことわざ|急いては事を仕損じる|せいては ことを しそんじる|あわててやると、しっぱいしやすい|せいては ことを [しそんじる]|しあげる,はじめる,わすれる|いそいでしゅくだいをしたら、まちがいだらけになった。|あわてないで。せいては ことを しそんじる よ。|mawa|
+ことわざ|怪我の功名|けがの こうみょう|しっぱいしたことが、思いがけずよいけっかになること|けがの [こうみょう]|ごはん,ほうたい,おみまい|まちがえて一つ前のえきでおりたら、おいしいパンやさんを見つけた。|まちがえたおかげだね。けがの こうみょう だ。||
+ことわざ|歳月人を待たず|さいげつ ひとを またず|時は人のつごうにかまわずすぎていくので、大切にしなさい|さいげつ [ひと]を またず|いぬ,くも,あめ|「そのうちやろう」と言っているうちに、夏休みがおわってしまった。|時間はまってくれない。さいげつ ひとを またず だよ。|toki|
+ことわざ|必要は発明の母|ひつようは はつめいの はは|こまったことがあると、新しいくふうが生まれる|ひつようは はつめいの [はは]|ちち,あに,あね|かさが一本しかなかったので、二人で入れる大きなかさを考えた。|こまったからこそ思いついたんだね。ひつようは はつめいの はは だ。||
+ことわざ|論より証拠|ろんより しょうこ|あれこれ言うより、しょうこを見せたほうがはっきりする|ろんより [しょうこ]|しょうぶ,しょうがつ,しょうばい|「さかあがりができる」と言うより、目の前でやって見せた。|口で言うより見せよう。ろんより しょうこ だね。||
+ことわざ|実るほど頭を垂れる稲穂かな|みのるほど こうべを たれる いなほかな|りっぱな人ほど、ひかえめで人にやさしい|みのるほど [こうべ]を たれる いなほかな|せなか,しっぽ,はな|大会で一番になったせんしゅが、まわりの人に何ども頭を下げていた。|えらくなってもいばらない。みのるほど こうべを たれる いなほかな だね。||
+ことわざ|安物買いの銭失い|やすものがいの ぜにうしない|やすいものを買うと、すぐこわれて、けっきょくそんをする|やすものがいの [ぜに]うしない|かね,みず,たね|やすいかさを買ったら、すぐにこわれて、また買うことになった。|よく見てえらぼう。やすものがいの ぜにうしない だよ。||
+ことわざ|骨折り損のくたびれもうけ|ほねおりぞんの くたびれもうけ|くろうしたのに、つかれただけで何もえられない|ほねおりぞんの [くたびれ]もうけ|おおいそぎ,うれしさ,ねむり|一日かけてつくったすなのおしろが、すぐなみでこわれた。|がんばったのに…ほねおりぞんの くたびれもうけ だ。||
+ことわざ|二度あることは三度ある|にど あることは さんど ある|二回おきたことは、もう一回おきやすい|にど あることは [さんど] ある|いちど,ごど,じゅうど|おとといもきのうもわすれものをしたら、きょうもまたわすれものをしてしまった。|また？ にど あることは さんど ある だね。||
+ことわざ|三度目の正直|さんどめの しょうじき|一回目や二回目はだめでも、三回目はうまくいく|さんどめの [しょうじき]|しっぱい,おやすみ,ためいき|二回まけたあいてに、三回目でやっとかてた。|こんどこそ！ さんどめの しょうじき だ。||
+ことわざ|喉元過ぎれば熱さを忘れる|のどもと すぎれば あつさを わすれる|くるしかったことも、すぎてしまえばすぐにわすれてしまう|のどもと すぎれば [あつさ]を わすれる|さむさ,なまえ,かたち|むしばがいたかったのに、なおったらまたあまいものばかり食べている。|あんなにいたがっていたのに。のどもと すぎれば あつさを わすれる だね。||
+ことわざ|船頭多くして船山に上る|せんどう おおくして ふね やまに のぼる|さしずする人が多いと、ものごとがおかしな方へすすむ|せんどう おおくして ふね [やま]に のぼる|うみ,そら,しま|みんながばらばらにさしずをして、はっぴょうの じゅんびがまとまらなかった。|まとめる人を一人きめよう。せんどう おおくして ふね やまに のぼる に ならないように。||
+ことわざ|弱り目に祟り目|よわりめに たたりめ|こまっているときに、さらにわるいことがかさなる|よわりめに [たたり]め|ほそ,まわり,かわり|かぜをひいてねていたら、すきなテレビ番組までお休みだった。|ついてないね。よわりめに たたりめ だ。|nakittsura|
+ことわざ|一難去ってまた一難|いちなん さって また いちなん|一つくるしいことがおわると、またつぎのくるしいことが来る|いちなん さって また [いちなん]|いちにち,いっぽ,いっかい|雨がやんだと思ったら、こんどは強い風がふいてきた。|ほっとしたのもつかのま。いちなん さって また いちなん だ。|nakittsura|
+ことわざ|旅は道連れ世は情け|たびは みちづれ よは なさけ|たびには つれがいると心強く、くらしには思いやりが大切|たびは [みち]づれ よは なさけ|ひと,かさ,くつ|道にまよっていたら、知らない人がやさしく 道を教えてくれた。|ささえあうって大切だね。たびは みちづれ よは なさけ。||
+ことわざ|郷に入っては郷に従え|ごうに いっては ごうに したがえ|その土地や場しょのきまりには、したがうのがよい|ごうに いっては ごうに [したがえ]|さからえ,わすれよ,はしれ|ほかの学校に行ったとき、そこのあいさつのしかたにあわせた。|その場しょのやり方にあわせよう。ごうに いっては ごうに したがえ だよ。||
+ことわざ|長いものには巻かれろ|ながい ものには まかれろ|力の強い人には、さからわないほうがよい|ながい ものには [まかれろ]|しばられろ,ならべろ,のばせろ|いけんを言いたかったけど、上の学年の人たちにあわせることにした。|しかたないか。ながい ものには まかれろ だ。|nagai|
+ことわざ|可愛い子には旅をさせよ|かわいい こには たびを させよ|子どもが大切なら、くろうをけいけんさせたほうがよい|かわいい こには [たび]を させよ|おやつ,ひるね,おもちゃ|お母さんが、一人で電車に のっておじいちゃんの家へ行かせてくれた。|一人でやってみるのも大切だね。かわいい こには たびを させよ。||
+ことわざ|魚心あれば水心|うおごころ あれば みずごころ|あいてがやさしくすれば、こちらもやさしくしたくなる|うおごころ あれば [みず]ごころ|ひと,とり,そら|となりの子にえんぴつをかしたら、つぎの日、けしゴムをかしてくれた。|やさしさは かえってくるね。うおごころ あれば みずごころ だ。||
+ことわざ|対岸の火事|たいがんの かじ|自分にはかんけいがないと、のんびりかまえること|たいがんの [かじ]|まつり,にじ,はなび|となりのクラスでかぜがはやっているのに、気にしないであそんでいる。|ほかの クラスのことでも、たいがんの かじ と思わずに気をつけよう。||
+ことわざ|背に腹はかえられぬ|せに はらは かえられぬ|大切なことのためには、少しのそんはしかたがない|せに [はら]は かえられぬ|あし,かお,うで|おこづかいが へるけれど、こわれた水とうを買いなおした。|しかたないね。せに はらは かえられぬ だ。||
+ことわざ|身から出た錆|みから でた さび|自分がしたことのせいで、自分がくるしむこと|みから でた [さび]|みず,かぜ,けむり|毎日夜おそくまでおきていたら、じゅぎょう中にねむくてたまらなかった。|自分のせいだね。みから でた さび だよ。|jigou|
+ことわざ|目糞鼻糞を笑う|めくそ はなくそを わらう|自分も同じようなものなのに、人のけってんをわらう|めくそ [はなくそ]を わらう|みみあか,ほこり,ごみ|二人とも0点なのに、お兄ちゃんがぼくの点数をわらった。|どっちも同じだよ。めくそ はなくそを わらう だね。|dongri|
+ことわざ|濡れ手で粟|ぬれてで あわ|くろうしないで、たくさんのとくをすること|ぬれてで [あわ]|こめ,すな,まめ|ちょっと手つだっただけで、ごほうびにおかしを山ほどもらった。|そんなにかんたんに？ ぬれてで あわ だね。|tana|
+ことわざ|立て板に水|たていたに みず|つかえることなく、すらすらと話すこと|たていたに [みず]|あぶら,すな,ゆき|お姉さんは、はっぴょう会で一どもつまらずに、すらすらとせつめいした。|ことばがすらすら出てくるね。たていたに みず だ。||
+ことわざ|千里の道も一歩から|せんりの みちも いっぽから|大きなことも、まずは小さな一歩からはじまる|せんりの みちも [いっぽ]から|いっかい,ひとくち,いちまい|ピアノのはっぴょう会にむけて、まずは右手だけれんしゅうした。|はじめは小さく。せんりの みちも いっぽから だよ。||
+故事成語|五十歩百歩|ごじっぽ ひゃっぽ|少しのちがいはあっても、大きなちがいはない|ごじっぽ [ひゃっぽ]|せんぽ,さんぽ,いっぽ|ちこくしたのが五分か十分かで言いあっているが、どちらもちこくだ。|五分おくれても十分おくれても、ごじっぽ ひゃっぽ だよ。|dongri|たたかいで五十歩にげたへいが、百歩にげたへいをわらった。でも、にげたことは同じだ、という話。
+故事成語|蛇足|だそく|よけいなつけたし。なくてもよいもの|だ[そく]|ぞく,そう,こく|もうかんせいした絵に、かきたしたら、かえってへんになった。|そこまで書くのは だそく だったね。||へびの絵を早くかくきょうそうで、一番にかきおえた人が足までかきたしたため、へびではなくなってまけた話。
+故事成語|漁夫の利|ぎょふの り|二人があらそっているすきに、ほかの人がとくをすること|ぎょふの [り]|き,ち,み|兄と弟がおかしをとりあっているあいだに、妹が食べてしまった。|けんかをしていたら、ぎょふの り で、とられちゃった。||シギという鳥とハマグリという貝があらそっているうちに、通りかかったりょうしが、りょうほうをつかまえた話。
+故事成語|矛盾|むじゅん|話のつじつまが合わないこと|む[じゅん]|しゅん,じゅう,じゅく|「きのうは一日中家にいた」と言った人が、「きのうは公園であそんだ」とも言った。|二つの話が むじゅん しているよ。||「どんなたても つきとおすほこ」と「どんなほこも ふせぐたて」を売る人が、「そのほこでそのたてをついたら？」と聞かれて、こたえられなかった話。
+故事成語|杞憂|きゆう|しんぱいしなくてもよいことを、あれこれしんぱいすること|き[ゆう]|よう,ゆめ,ほし|空からうちゅうのいしがおちてこないか、毎日しんぱいしている。|そんなことはおきないよ。きゆう だね。||むかしの中国の「《杞=き》」という国の人が、天がおちてこないかとしんぱいして、ねむることも食べることもできなくなった話。
+故事成語|背水の陣|はいすいの じん|にげ場のない ところで、ひっしの思いでがんばること|はいすいの [じん]|みち,もり,かべ|「もうあとがない」と、さいごの一回にぜんぶの力を出しきった。|これでだめならおわり。はいすいの じん で いどもう。||むかしの中国の しょうぐんが、川をせにしてじんをしき、へいがにげられないようにして、ひっしにたたかわせてかった話。
+故事成語|四面楚歌|しめん そか|まわりが てきばかりで、たすけてくれる人がいないこと|しめん [そか]|そら,うた,ゆか|はんたいの いけんを言ったら、クラスのみんなに はんたいされた。|みかたがだれもいない。しめん そか だ。||てきにかこまれた夜、まわりから自分の国「《楚=そ》」の歌が聞こえ、なかまの国の人まで てきについたと思って、なげいた話。
+故事成語|塞翁が馬|さいおうが うま|よいことと わるいことは、思いがけず入れかわるので、たやすくよろこんだり かなしんだりできない|さいおうが [うま]|うし,とり,いぬ|雨でえんそくがのびてがっかりしたら、つぎの週は晴れて楽しめた。でも、はしゃぎすぎてころんでしまった。|何がよいかわからないね。さいおうが うま だ。||国ざかいにすむろうじんの馬がにげたが、りっぱな馬をつれて帰ってきた。その馬からおちて むすこがけがをしたが、そのおかげで いくさに行かずにすんだ話。
+`, { pairs: [["二度あることは三度ある", "三度目の正直"], ["三人寄れば文殊の知恵", "船頭多くして船山に上る"], ["立つ鳥跡を濁さず", "後は野となれ山となれ"], ["好きこそものの上手なれ", "下手の横好き"], ["果報は寝て待て", "蒔かぬ種は生えぬ"]] });
+
+
+  const BY_ID = new Map(IT.map(x => [x.id, x]));
+  const BY_HYO = new Map(IT.map(x => [x.hyo, x]));
+  const inGrade = g => IT.filter(x => x.g === g);
+  const upTo = g => IT.filter(x => x.g <= g);
+  // 「にた いみ」とまでは いえないが、いみや ばめんが かさなって 答えが 2つに 見える 組。同じ 選択肢に 並べない（にた いみの 問題には 出さない）
+  const AVOID = new Set();
+  [["馬の耳に念仏", "ぬかに釘"], ["二階から目薬", "ぬかに釘"], ["二階から目薬", "馬の耳に念仏"], ["二階から目薬", "焼け石に水"],
+    ["百聞は一見にしかず", "論より証拠"], ["百聞は一見にしかず", "習うより慣れよ"], ["習うより慣れよ", "論より証拠"],
+    ["石の上にも三年", "七転び八起き"], ["石の上にも三年", "ちりも積もれば山となる"], ["石の上にも三年", "千里の道も一歩から"], ["石の上にも三年", "果報は寝て待て"],
+    ["ちりも積もれば山となる", "千里の道も一歩から"], ["七転び八起き", "三度目の正直"], ["七転び八起き", "失敗は成功のもと"], ["失敗は成功のもと", "怪我の功名"],
+    ["情けは人のためならず", "魚心あれば水心"], ["情けは人のためならず", "旅は道連れ世は情け"], ["えびで鯛を釣る", "魚心あれば水心"], ["えびで鯛を釣る", "濡れ手で粟"],
+    ["怪我の功名", "塞翁が馬"], ["怪我の功名", "棚からぼたもち"], ["犬も歩けば棒に当たる", "怪我の功名"], ["犬も歩けば棒に当たる", "棚からぼたもち"], ["楽あれば苦あり", "塞翁が馬"],
+    ["後悔先に立たず", "覆水盆に返らず"], ["後悔先に立たず", "身から出た錆"], ["後悔先に立たず", "楽あれば苦あり"], ["楽あれば苦あり", "身から出た錆"], ["口は災いの元", "覆水盆に返らず"], ["口は災いの元", "身から出た錆"],
+    ["時は金なり", "光陰矢のごとし"], ["出る杭は打たれる", "四面楚歌"], ["郷に入っては郷に従え", "長いものには巻かれろ"], ["能ある鷹は爪を隠す", "実るほど頭を垂れる稲穂かな"], ["医者の不養生", "矛盾"],
+  ].forEach(([p, q]) => { const P = BY_HYO.get(p), Q = BY_HYO.get(q); if (P && Q) AVOID.add(P.grp + "/" + Q.grp).add(Q.grp + "/" + P.grp); });
+  const sameGrp = (a, b) => a.grp === b.grp || AVOID.has(a.grp + "/" + b.grp);
+  // a と はんたいの いみ（PAIRS の 組。同じ いみの なかまも ふくめる）
+  // 組どうしの はんたい（前もって 計算しておく。ことばが 400こを こえても 速く）
+  const OPP = new Map();
+  PAIRS.forEach(([p, q]) => { const P = BY_HYO.get(p), Q = BY_HYO.get(q); if (!P || !Q) return;
+    [[P.grp, Q.grp], [Q.grp, P.grp]].forEach(([a, b]) => { if (!OPP.has(a)) OPP.set(a, new Set()); OPP.get(a).add(b); }); });
+  const isPair = (a, b) => !!(OPP.get(a.grp) && OPP.get(a.grp).has(b.grp));
+  const face = it => `${it.hyo}<small>${it.yomi}</small>`;
+  const KIND_SHORT = { ことわざ: "ことわざ", 慣用句: "かんようく", 四字熟語: "よじじゅくご", 故事成語: "こじせいご" };
+
+  function opts4(v, cands, backup = [], n = 4) {
+    const seen = new Set([String(v)]), out = [];
+    for (const list of [shuffle(cands.slice()), shuffle(backup.slice())]) for (const c of list) {
+      const s = String(c);
+      if (out.length < n - 1 && c !== undefined && c !== "" && !seen.has(s)) { seen.add(s); out.push(c); }
+    }
+    return shuffle([v, ...out]);
+  }
+
+  // ===== 保存（初版 → v2） =====
+  function loadStore() {
+    let s;
+    try { s = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { s = {}; }
+    if (s.v !== 2) {
+      // 初版: { best: {imi,ana,bamen}, zoo: [ことわざの番号], sound }。1年の 40こは 初版と 同じ じゅんばん
+      const learned = Array.isArray(s.zoo) ? s.zoo.map(i => `g1_${i}`) : [];
+      s = { v: 2, learned, sound: s.sound, legacy: s.best ? { best: s.best } : undefined, u: {}, nigate: {}, unlocked: 1, grade: 1, best: {}, rounds: 0 };
+    }
+    s.u = s.u || {}; s.best = s.best || {}; s.nigate = s.nigate || {}; s.learned = (s.learned || []).filter(id => BY_ID.has(id) || /^g[4-6]_/.test(id));
+    s.unlocked = Math.min(Math.max(1, s.unlocked || 1), MAX_GRADE);
+    s.grade = Math.min(Math.max(1, s.grade || 1), s.unlocked);
+    return s;
+  }
+  const store = loadStore();
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 保存できなくても遊べる */ } };
+  let soundOn = store.sound !== false;
+
+  // ===== 効果音 =====
+  let ac = null;
+  function beep(notes) {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+      let t = ac.currentTime;
+      for (const [f, d, type] of notes) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type || "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+        t += d * 0.85;
+      }
+    } catch (e) { /* 音が出せない環境でも続行 */ }
+  }
+  const SFX = {
+    tap: () => beep([[660, .08, "triangle"]]), right: () => beep([[784, .12], [988, .12], [1319, .2]]),
+    wrong: () => beep([[330, .15, "triangle"], [262, .2, "triangle"]]),
+    clear: () => beep([[523, .14], [659, .14], [784, .14], [1047, .14], [1319, .35]]), up: () => beep([[523, .1], [784, .1], [1047, .1], [1568, .35]])
+  };
+
+  // ===== もんだいの つくりかた =====
+  function target(list) {
+    const ng = list.filter(x => store.nigate[x.id]);
+    if (ng.length && Math.random() < 0.4) return pick(ng);
+    const notYet = list.filter(x => !store.learned.includes(x.id));
+    return notYet.length && Math.random() < 0.6 ? pick(notYet) : pick(list);
+  }
+  // じゅくごの よみの まちがい（かんじ たからさがし と 同じ）
+  function perturb(r) {
+    const out = new Set();
+    if (r.includes("っ")) { out.add(r.replace("っ", "つ")); out.add(r.replace("っ", "")); }
+    else { for (let i = 1; i < r.length; i++) if ("かきくけこさしすせそたちてとぱぴぷぺぽ".includes(r[i]) && !"んーっゃゅょぁぃぅぇぉ ".includes(r[i - 1])) { out.add(r.slice(0, i) + "っ" + r.slice(i)); break; } }
+    if (/[おこそとのほもよろごぞどぼぽょ]う/.test(r)) out.add(r.replace(/([おこそとのほもよろごぞどぼぽょ])う/, "$1"));
+    const DK = { か: "が", き: "ぎ", く: "ぐ", け: "げ", こ: "ご", さ: "ざ", し: "じ", す: "ず", せ: "ぜ", そ: "ぞ", た: "だ", ち: "ぢ", て: "で", と: "ど", は: "ば", ひ: "び", ふ: "ぶ", へ: "べ", ほ: "ぼ" };
+    const inv = Object.fromEntries(Object.entries(DK).map(([a, b]) => [b, a]));
+    for (let i = 0; i < r.length; i++) { const c = r[i]; if (DK[c] || inv[c]) { out.add(r.slice(0, i) + (DK[c] || inv[c]) + r.slice(i + 1)); if (out.size >= 5) break; } }
+    if (r.includes("ゅ")) out.add(r.replace("ゅ", "ゆ"));
+    if (r.includes("ょ")) out.add(r.replace("ょ", "よ"));
+    out.delete(r);
+    return [...out].filter(x => /^[ぁ-ゖー ]+$/.test(x) && x.replace(/ /g, "") !== r.replace(/ /g, ""));
+  }
+  const yomiLine = (it, show) => show ? `<div class="yomi">${it.yomi}</div>` : "";
+  const hyoDiv = it => `<div class="hy${plain(it.hyo).length > 11 ? " l" : ""}">${it.hyo}</div>`;
+  const reiOf = it => `${it.hyo}（${it.yomi}）<span class="rei">${mk(it.rei)}</span>`;
+
+  const Q = {
+    imi(g, lv) {
+      const pool = lv === 5 ? upTo(g) : inGrade(g);
+      const it = target(pool);
+      const others = upTo(g).filter(x => x.id !== it.id && !sameGrp(x, it));
+      const cands = lv === 1 ? others : others.filter(x => x.kind === it.kind);
+      if (lv === 5) {
+        return { text: `<div class="scene">${mk(it.imi)}</div><div class="ask">この いみの ことばは どれ？</div>`, long: true, ans: { t: "choice", v: face(it), opts: opts4(face(it), cands.map(face), others.map(face)) }, key: "i5" + it.id, it };
+      }
+      const show = g <= 3 || lv <= 3;
+      return { text: `${hyoDiv(it)}${yomiLine(it, show)}<div class="ask">いみは どれ？</div>`, long: true, ans: { t: "choice", v: mk(it.imi), opts: opts4(mk(it.imi), cands.map(x => mk(x.imi)), others.map(x => mk(x.imi))) }, key: "i" + it.id, it };
+    },
+    ana(g, lv) {
+      const pool = lv === 5 ? upTo(g) : inGrade(g);
+      const it = target(pool);
+      const hint = lv === 1 ? `<div class="ask" style="font-size:14px;font-weight:normal">いみ：${mk(it.imi)}</div>` : "";
+      const others = upTo(g).filter(x => x.id !== it.id && x.kind === it.kind && Math.abs(x.ans.length - it.ans.length) <= 1).map(x => x.ans).filter(a => a !== it.ans && !it.wrong.includes(a));
+      const cands = lv <= 2 ? it.wrong : [...it.wrong.slice(0, lv === 3 ? 2 : 1), ...shuffle(others).slice(0, 2)];
+      // 漢字の あなうめ（4年から）は、レベル2までは よみを ヒントに 出す
+      const kanjiAna = /[一-龥]/.test(it.pre + it.ans + it.post);
+      return { text: `<div class="hy">${it.pre}<span class="blank">＿</span>${it.post}</div>${kanjiAna && lv <= 2 ? `<div class="yomi">${it.yomi}</div>` : ""}${hint}<div class="ask">□に はいる ことばは どれ？</div>`, ans: { t: "choice", v: it.ans, opts: opts4(it.ans, cands, it.wrong) }, key: "a" + it.id + lv, it };
+    },
+    bamen(g, lv) {
+      const pool = lv >= 4 ? upTo(g) : inGrade(g);
+      const it = target(pool);
+      const others = upTo(g).filter(x => x.id !== it.id && !sameGrp(x, it) && !isPair(x, it));
+      const cands = lv === 1 ? others : others.filter(x => x.kind === it.kind);
+      return { text: `<div class="scene">${mk(it.scene)}</div><div class="ask">この ばめんに あう ことばは どれ？</div>`, long: true, ans: { t: "choice", v: face(it), opts: opts4(face(it), cands.map(face), others.map(face)) }, key: "b" + it.id, it };
+    },
+    nita(g, lv) {
+      const all = upTo(g);
+      const byGrp = new Map();
+      all.forEach(x => { if (!byGrp.has(x.grp)) byGrp.set(x.grp, []); byGrp.get(x.grp).push(x); });
+      const mates = it => (byGrp.get(it.grp) || []).filter(x => x.id !== it.id);
+      const opp = it => [...(OPP.get(it.grp) || [])].flatMap(k => byGrp.get(k) || []);
+      const useOpp = lv >= 4 && all.some(x => OPP.has(x.grp) && opp(x).length);
+      // その学年の ものが 3こ 未満なら、前の学年の ものも まぜる（同じ もんだいばかりに ならないように）
+      const has = x => (useOpp ? opp(x) : mates(x)).length > 0;
+      const pool = all.filter(x => has(x) && (lv === 5 || x.g === g || all.filter(y => y.g === g && has(y)).length < 3));
+      const it = target(pool), ans = pick(useOpp ? opp(it) : mates(it));
+      const bad = x => sameGrp(x, it) || sameGrp(x, ans) || isPair(x, it) || isPair(x, ans);
+      const others = all.filter(x => !bad(x));
+      const cands = lv <= 2 ? others : others.filter(x => x.kind === ans.kind);
+      const word = useOpp ? "はんたいの いみ" : "にた いみ";
+      return { text: `${hyoDiv(it)}${yomiLine(it, true)}<div class="ask">「${it.hyo}」と ${word}の ことばは どれ？</div>`, long: true, ans: { t: "choice", v: face(ans), opts: opts4(face(ans), cands.map(face), others.map(face)) }, key: (useOpp ? "h" : "n") + it.id + ans.id, it };
+    },
+    yomi(g, lv) {
+      // 四字熟語・故事成語・慣用句を 中心に、レベル3から ことわざも
+      const pool = (lv === 5 ? upTo(g) : inGrade(g)).filter(x => /[一-龥]/.test(x.hyo) && (x.kind !== "ことわざ" || lv >= 3));
+      const it = target(pool);
+      const r = it.yomi, len = r.replace(/ /g, "").length;
+      const same = upTo(g).filter(x => x.id !== it.id && x.kind === it.kind && Math.abs(x.yomi.length - r.length) <= 2).map(x => x.yomi);
+      const cands = lv <= 2 ? same : perturb(r);
+      return { text: `${hyoDiv(it)}<div class="ask">よみかたは どれ？</div>`, long: len > 9, ans: { t: "choice", v: r, opts: opts4(r, cands, [...perturb(r), ...same]) }, key: "y" + it.id, it };
+    },
+    yurai(g, lv) {
+      // レベル1〜3：はなし → ことば（2まではほかの ことわざも まぜる）／レベル4〜5：ことば → はなし（4つの はなしを よみくらべる）
+      const all = upTo(g).filter(x => x.yurai);
+      const mine = all.filter(x => x.g === g);
+      const it = target(lv === 5 || mine.length < 3 ? all : mine);
+      const others = all.filter(x => x.id !== it.id);
+      if (lv <= 3) {
+        // レベル1〜2は ほかの ことわざも まぜる（同じ いみの なかまは のぞく）
+        const cands = lv <= 2 ? [...shuffle(others.slice()).slice(0, 1), ...upTo(g).filter(x => !x.yurai && !sameGrp(x, it))] : others;
+        return { text: `<div class="scene">${mk(it.yurai)}</div><div class="ask">この はなしから できた ことばは どれ？</div>`, long: true, ans: { t: "choice", v: face(it), opts: opts4(face(it), cands.map(face), others.map(face)) }, key: "u" + it.id, it };
+      }
+      return { text: `${hyoDiv(it)}${yomiLine(it, true)}<div class="ask">もとに なった はなしは どれ？</div>`, long: true, story: true, ans: { t: "choice", v: mk(it.yurai), opts: opts4(mk(it.yurai), others.map(x => mk(x.yurai))) }, key: "u4" + it.id, it };
+    }
+  };
+  const UNIT_DEFS = [
+    { id: "imi", name: "いみ あて", desc: "ことばの いみを えらぶ", from: 1 },
+    { id: "ana", name: "あなうめ", desc: "□に はいる ことばを えらぶ", from: 1 },
+    { id: "bamen", name: "ばめん あて", desc: "ばめんに あう ことばを えらぶ", from: 1 },
+    { id: "nita", name: "にた いみ・はんたい", desc: "にた いみ・はんたいの いみの ことば", from: 2 },
+    { id: "yurai", name: "もとの はなし", desc: "こじせいごの できた わけ", from: 3 },
+    { id: "yomi", name: "よみかた", desc: "かんじの よみかた", from: 4 }
+  ];
+  const UNITS = [];
+  for (let g = 1; g <= 6; g++) if (inGrade(g).length) for (const d of UNIT_DEFS) if (g >= d.from) UNITS.push({ id: `g${g}_${d.id}`, kind: d.id, grade: g, name: d.name, desc: d.desc, gen: lv => Q[d.id](g, lv) });
+  const GRADES = [1, 2, 3, 4, 5, 6].map(g => ({ g, units: UNITS.filter(u => u.grade === g), n: inGrade(g).length }));
+
+  // ===== むずかしさ（もんだいの しゅるいごとに レベル 1〜5） =====
+  const unitState = id => (store.u[id] = store.u[id] || { lv: 1, win: [] });
+  function recordResult(unit, firstTry) {
+    const s = unitState(unit.id);
+    s.win.push(firstTry ? 1 : 0);
+    s.miss = firstTry ? 0 : 1;
+    if (s.win.length >= 5) {
+      const ok = s.win.reduce((a, b) => a + b, 0);
+      if (ok >= 4 && s.lv < 5) { s.lv++; s.win = []; return +1; }
+      if (ok <= 1 && s.lv > 1) { s.lv--; s.win = []; return -1; }
+      s.win.shift();
+    }
+    return 0;
+  }
+  const gradeProgress = g => { const us = GRADES[g - 1].units; return us.length ? us.filter(u => unitState(u.id).lv >= 3).length / us.length : 0; };
+  function checkUnlock() {
+    if (store.unlocked < MAX_GRADE && gradeProgress(store.unlocked) >= 0.7) { store.unlocked++; return store.unlocked; }
+    return 0;
+  }
+  function pickUnit(g) {
+    const us = GRADES[g - 1].units;
+    const w = us.map(u => { const s = unitState(u.id); return (6 - s.lv) + (s.miss ? 3 : 0); });
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < us.length; i++) { r -= w[i]; if (r < 0) return us[i]; }
+    return us[us.length - 1];
+  }
+
+  // ===== どうぶつえん =====
+  const ANIMALS = [["🐶", "いぬ"], ["🐵", "さる"], ["🐱", "ねこ"], ["🐞", "てんとうむし"], ["🐌", "かたつむり"], ["🐔", "にわとり"], ["🐼", "パンダ"], ["🐰", "うさぎ"], ["🐜", "あり"], ["🐧", "ペンギン"],
+    ["🦉", "ふくろう"], ["🐨", "コアラ"], ["🦒", "キリン"], ["🦌", "しか"], ["🦆", "あひる"], ["🐘", "ぞう"], ["🐸", "かえる"], ["🐊", "わに"], ["🐴", "うま"], ["🐑", "ひつじ"],
+    ["🐷", "ぶた"], ["🦍", "ゴリラ"], ["🐝", "はち"], ["🦅", "たか"], ["🦀", "かに"], ["🐬", "イルカ"], ["🐿️", "りす"], ["🦔", "はりねずみ"], ["🦊", "きつね"], ["🐥", "ひよこ"],
+    ["🐦", "すずめ"], ["🐻", "くま"], ["🐍", "へび"], ["🦐", "えび"], ["🦢", "はくちょう"], ["🐢", "かめ"], ["🦝", "たぬき"], ["🐐", "やぎ"], ["🦜", "オウム"], ["🐙", "たこ"],
+    ["🦁", "ライオン"], ["🐯", "トラ"], ["🦓", "シマウマ"], ["🦛", "カバ"], ["🦏", "サイ"], ["🐪", "ラクダ"], ["🦘", "カンガルー"], ["🐻‍❄️", "シロクマ"], ["🦭", "アザラシ"], ["🐋", "クジラ"],
+    ["🦩", "フラミンゴ"], ["🦚", "クジャク"], ["🦥", "ナマケモノ"], ["🦦", "カワウソ"], ["🦡", "アナグマ"], ["🦙", "アルパカ"], ["🐆", "ヒョウ"], ["🦬", "バイソン"], ["🐉", "りゅう（でんせつ）"], ["🦄", "ユニコーン（でんせつ）"]];
+  const animalsOpen = () => Math.min(ANIMALS.length, Math.floor(store.learned.length / PER_ANIMAL));
+
+  // ===== 画面 =====
+  const $ = id => document.getElementById(id);
+  const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); };
+  const starsHtml = n => [0, 1, 2].map(k => k < n ? "⭐" : '<span class="off">⭐</span>').join("");
+  const starsFor = ok => ok >= 9 ? 3 : ok >= 6 ? 2 : 1;
+  const lvDots = lv => "●".repeat(lv) + "○".repeat(5 - lv);
+  const PRAISE = ["せいかい！", "すごい！", "やったね！", "ばっちり！", "さすが！"];
+  const RETRY = ["おしい！ もういちど。", "だいじょうぶ、よく よんでみてね。", "もういちど ちょうせん！"];
+
+  function gradeButtons(boxId, onPick, sel) {
+    const box = $(boxId); box.innerHTML = "";
+    for (let g = 1; g <= 6; g++) {
+      const b = document.createElement("button");
+      const has = g <= MAX_GRADE && GRADES[g - 1].units.length, open = has && g <= store.unlocked;
+      b.className = !has || !open ? "lock" : g === sel ? "sel" : "";
+      b.innerHTML = `${g}ねんせい<small>${!has ? "じゅんびちゅう" : !open ? "🔒" : `${GRADES[g - 1].n}こ・${Math.round(gradeProgress(g) * 100)}%`}</small>`;
+      b.setAttribute("aria-pressed", g === sel);
+      b.onclick = () => {
+        SFX.tap();
+        const note = $(boxId === "grades" ? "gradeNote" : "unitGradeName");
+        if (!has) { note.textContent = "4〜6ねんせいの「かんぜんばん」は じゅんびちゅう だよ。"; return; }
+        if (!open) { note.textContent = `${g - 1}ねんせいの もんだいの 7わりを レベル3に すると ひらくよ。`; return; }
+        onPick(g);
+      };
+      box.appendChild(b);
+    }
+  }
+  function renderTitle() {
+    gradeButtons("grades", g => { store.grade = g; save(); renderTitle(); }, store.grade);
+    const g = store.grade, got = inGrade(g).filter(x => store.learned.includes(x.id)).length;
+    $("gradeNote").textContent = `${g}ねんせい：${GRADES[g - 1].n}こ・おぼえた ${got}こ・レベル3いじょう ${Math.round(gradeProgress(g) * 100)}%`;
+    $("btnSound").textContent = soundOn ? "🔊 おと：あり" : "🔈 おと：なし";
+  }
+  function renderUnits() {
+    const g = store.grade;
+    gradeButtons("grades2", gg => { store.grade = gg; save(); renderUnits(); }, g);
+    $("unitGradeName").textContent = `${g}ねんせいの もんだい`;
+    const box = $("unitList"); box.innerHTML = "";
+    GRADES[g - 1].units.forEach(u => {
+      const b = document.createElement("button"), lv = unitState(u.id).lv;
+      b.className = "unit"; b.dataset.id = u.id;
+      b.innerHTML = `<span>${u.name}<small>${u.desc}</small></span><span class="lvdots">レベル${lv}<br>${lvDots(lv)}</span>`;
+      b.onclick = () => { SFX.tap(); start({ unit: u }); };
+      box.appendChild(b);
+    });
+    show("unitSel");
+  }
+  function renderZoo() {
+    const open = animalsOpen(), box = $("zoo"); box.innerHTML = "";
+    $("zooCount").textContent = `${open} / ${ANIMALS.length}ひき`;
+    const left = PER_ANIMAL - (store.learned.length % PER_ANIMAL);
+    $("zooNote").textContent = open < ANIMALS.length ? `あと ${left}こ おぼえると、つぎの どうぶつが くるよ。` : "ぜんぶの どうぶつが そろったよ！";
+    ANIMALS.forEach(([e, n], i) => {
+      const d = document.createElement("div"), ok = i < open;
+      d.className = "zk" + (ok ? "" : " lock");
+      d.innerHTML = `<div class="pic">${e}</div>${ok ? n : "？"}`;
+      box.appendChild(d);
+    });
+    const kinds = ["ことわざ", "慣用句", "四字熟語", "故事成語"].map(k => { const all = IT.filter(x => x.kind === k); return all.length ? `<div>${k}<br><b>${all.filter(x => store.learned.includes(x.id)).length}</b> / ${all.length}</div>` : ""; });
+    $("kinds").innerHTML = kinds.join("");
+    show("zooScr");
+  }
+
+  // ===== ゲーム =====
+  let st = null, timer = 0;
+  function start(opt) {
+    clearTimeout(timer);
+    st = { opt, grade: opt.unit ? opt.unit.grade : store.grade, i: 0, ok: 0, streak: 0, events: [], wrongs: [], res: [], keys: [], animals0: animalsOpen() };
+    $("game").classList.toggle("wk", st.grade <= 2); $("result").classList.toggle("wk", st.grade <= 2);
+    show("game"); nextQuestion();
+  }
+  function renderDots() { $("dots").innerHTML = Array.from({ length: ROUND }, (_, k) => `<span class="${k < st.i ? (st.res[k] ? "ok" : "miss") : k === st.i ? "now" : ""}"></span>`).join(""); }
+  function nextQuestion() {
+    const unit = st.opt.unit || pickUnit(st.grade);
+    const lv = Math.min(5, unitState(unit.id).lv + (st.streak >= 3 ? 1 : 0));
+    let q = unit.gen(lv), n = 0;
+    while (st.keys.includes(q.key) && n++ < 20) q = unit.gen(lv);
+    st.keys.push(q.key);
+    st.q = q; st.unit = unit; st.lv = lv; st.missed = false; st.tries = 0; st.locked = false;
+    $("qno").textContent = `もんだい ${st.i + 1}/${ROUND}`;
+    $("score").textContent = `⭐ ${st.ok}`;
+    $("unitInfo").textContent = `${unit.grade}ねん・${unit.name}・レベル${lv}`;
+    $("learnInfo").textContent = `${KIND_SHORT[q.it.kind]}`;
+    $("msg").textContent = ""; $("msg").className = "";
+    renderDots();
+    $("question").innerHTML = q.text;
+    const box = $("choices"); box.innerHTML = ""; box.className = "choices" + (q.long ? " long" : "") + (q.story ? " story" : ""); $("game").classList.toggle("storyq", !!q.story);
+    q.ans.opts.forEach((v, k) => {
+      const b = document.createElement("button");
+      b.className = "choice";
+      b.innerHTML = `<span class="k">${k + 1}</span>${v}`;
+      b.dataset.v = String(v);
+      b.onclick = () => choose(v, b);
+      box.appendChild(b);
+    });
+  }
+  function choose(v, b) {
+    if (st.locked || b.disabled) return;
+    if (String(v) === String(st.q.ans.v)) { b.classList.add("right"); correct(); }
+    else { b.classList.add("wrong"); b.disabled = true; wrong(); }
+  }
+  function correct() {
+    st.locked = true;
+    const first = !st.missed, it = st.q.it;
+    st.res[st.i] = first;
+    if (first) { st.ok++; st.streak++; delete store.nigate[it.id]; if (!store.learned.includes(it.id)) store.learned.push(it.id); } else st.streak = 0;
+    const ch = recordResult(st.unit, first);
+    if (ch > 0) st.events.push({ up: true, text: `⬆ ${st.unit.grade}ねん「${st.unit.name}」が レベル${unitState(st.unit.id).lv}に！` });
+    save();
+    $("score").textContent = `⭐ ${st.ok}`;
+    document.querySelectorAll(".choice").forEach(x => x.disabled = true);
+    $("msg").innerHTML = `${pick(PRAISE)} ${reiOf(it)}`; $("msg").className = "good";
+    SFX.right();
+    timer = setTimeout(nextQ, 1500 + Math.min(2500, plain(it.rei).length * 40));
+  }
+  function nextQ() { clearTimeout(timer); st.i++; st.i >= ROUND ? finish() : nextQuestion(); }
+  function wrong() {
+    const it = st.q.it;
+    if (!st.missed) { store.nigate[it.id] = (store.nigate[it.id] || 0) + 1; if (!st.wrongs.includes(it)) st.wrongs.push(it); save(); }
+    st.missed = true; st.tries++; st.streak = 0;
+    if (st.tries >= 2) $("msg").innerHTML = `ヒント：「${it.hyo}」は ${mk(it.imi)} と いう いみだよ。`;
+    else $("msg").textContent = pick(RETRY);
+    $("msg").className = "bad";
+    SFX.wrong();
+  }
+  function finish() {
+    const s = starsFor(st.ok);
+    const key = st.opt.unit ? st.opt.unit.id : `adv_g${st.grade}`;
+    if (s > (store.best[key] || 0)) store.best[key] = s;
+    store.rounds = (store.rounds || 0) + 1;
+    const ug = checkUnlock();
+    if (ug) st.events.push({ up: true, text: `🔓 ${ug}ねんせいの ことばが ひらいたよ！` });
+    else if (EDITION === "free" && store.unlocked === MAX_GRADE && gradeProgress(MAX_GRADE) >= 0.7) st.events.push({ text: "🏆 3ねんせいまで クリア！ 4〜6ねんせいの「かんぜんばん」は じゅんびちゅう だよ。" });
+    const a1 = animalsOpen();
+    for (let i = st.animals0; i < a1; i++) st.events.push({ up: true, text: `${ANIMALS[i][0]} ${ANIMALS[i][1]}が どうぶつえんに きたよ！` });
+    save();
+    $("resStars").innerHTML = starsHtml(s);
+    $("resText").textContent = `${ROUND}もん ちゅう ${st.ok}もん、さいしょで せいかい！`;
+    $("resWrong").innerHTML = st.wrongs.length
+      ? `<p class="center" style="margin:8px 0 0;font-size:15px">もういちど おぼえよう（ぼうけんで また でるよ）</p><div class="wrongs">${st.wrongs.map(it => `<div><b>${it.hyo}</b>（${it.yomi}）<br>${mk(it.imi)}</div>`).join("")}</div>` : "";
+    $("resEvents").innerHTML = st.events.map(e => `<div class="event${e.up ? " up" : ""}">${e.text}</div>`).join("");
+    $("resSay").textContent = s === 3 ? "おみごと！ ことば はかせだね。つぎは もっと むずかしい もんだいが でるかも！"
+      : s === 2 ? "よく がんばったね！ つづけると どんどん レベルが あがるよ。"
+      : "さいごまで できたね！ まちがえた ことばは ぼうけんで また でるから、ゆっくり おぼえよう。";
+    show("result"); ug || a1 > st.animals0 ? SFX.up() : SFX.clear();
+  }
+  function toTitle() { clearTimeout(timer); renderTitle(); show("title"); }
+
+  // ===== ボタン =====
+  $("btnAdv").onclick = () => { SFX.tap(); start({}); };
+  $("btnUnits").onclick = () => { SFX.tap(); renderUnits(); };
+  $("btnUnitsBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnHow").onclick = () => { SFX.tap(); show("how"); };
+  $("btnHowBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnUnlockAll").onclick = () => { SFX.tap(); store.unlocked = MAX_GRADE; save(); $("btnUnlockAll").textContent = `🔓 ${MAX_GRADE}ねんせいまで ひらいたよ`; };
+  $("btnSound").onclick = () => { soundOn = !soundOn; store.sound = soundOn; save(); renderTitle(); SFX.tap(); };
+  $("btnZoo").onclick = () => { SFX.tap(); renderZoo(); };
+  $("btnZooBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnQuit").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnAgain").onclick = () => { SFX.tap(); start(st.opt); };
+  $("btnTop").onclick = () => { SFX.tap(); toTitle(); };
+  document.addEventListener("keydown", e => {
+    const on = document.querySelector(".screen.on").id;
+    if (e.key === "Escape") { if (on !== "title") toTitle(); return; }
+    if (on !== "game" || !st) return;
+    if (st.locked) { if (e.key === "Enter") { e.preventDefault(); nextQ(); } return; }
+    const n = Number(e.key), btns = document.querySelectorAll(".choice");
+    if (n >= 1 && n <= btns.length) { e.preventDefault(); btns[n - 1].click(); }
+  });
+
+  renderTitle();
+  // 動作確認用（ゲームの進行には使わない）
+  window.KZ = { EDITION, MAX_GRADE, IT, PAIRS, UNITS, GRADES, ANIMALS, isPair, perturb, recordResult, unitState, gradeProgress, animalsOpen, mk, plain, get state() { return st; }, store,
+    debugShow(unitId, lv) { const u = UNITS.find(x => x.id === unitId); start({ unit: u }); st.q = null; unitState(unitId).lv = lv; st.keys = []; nextQuestion(); } };
+})();
+</script>
+</body>
+</html>

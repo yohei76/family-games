@@ -13,6 +13,7 @@
 | 佐渡ブロック島 〜佐渡まるごと〜（3Dブロック・島めぐり・スマホとパソコン） | [あそぶ](https://yohei76.github.io/family-games/sado_island/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/sado_island/sado_island.ipynb) |
 | けいさん ロケット（算数・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/sansu_rocket/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/sansu_rocket/sansu_rocket.ipynb) |
 | かんじ たからさがし（漢字・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/kanji_takara/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/kanji_takara/kanji_takara.ipynb) |
+| ことわざ どうぶつえん（ことわざ・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/kotowaza_zoo/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/kotowaza_zoo/kotowaza_zoo.ipynb) |
 
 ## Google Colab で遊ぶには
 
