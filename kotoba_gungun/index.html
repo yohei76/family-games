@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ことば ぐんぐん</title>
+<!--
+  ことば ぐんぐん（family-games 学習アプリ・語彙）
+  - 単一HTML・外部リソース不使用。保存は localStorage（STORE_KEY）のみ
+  - はんたいことば・なかまはずれ・ようすことば・ことばの いみ
+-->
+<style>
+  :root{--main:#e07a1f;--main-d:#a4520c;--sun:#ffc107;--ink:#333;--card:#fffdf5;--good:#43a047;--bad:#e5533d}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(#fff0dc,#e8f6d8);display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
+  #app{width:100%;max-width:480px;padding:14px 14px 28px;display:flex;flex-direction:column}
+  .screen{display:none;flex-direction:column;gap:12px}
+  .screen.on{display:flex}
+  h1{margin:8px 0 0;text-align:center;font-size:30px;line-height:1.3;color:var(--main-d);text-shadow:2px 2px 0 #fff}
+  .sub{text-align:center;font-size:15px;margin:0}
+  .panel{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .bubble{display:flex;gap:10px;align-items:center}
+  .who{font-size:44px;line-height:1;flex:none}
+  .say{background:#fff;border:3px solid var(--main);border-radius:16px;padding:10px 12px;font-size:17px;line-height:1.6;flex:1}
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:4px solid #42a5f5;outline-offset:2px}
+  .big{display:block;width:100%;min-height:60px;border-radius:18px;font-size:21px;font-weight:bold;background:var(--sun);box-shadow:0 5px 0 #c79100;padding:10px}
+  .big:active{transform:translateY(4px);box-shadow:0 1px 0 #c79100}
+  .ghost{background:#fff;box-shadow:0 5px 0 #b0bec5}
+  .ghost:active{box-shadow:0 1px 0 #b0bec5}
+  .lv{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#fff;box-shadow:0 5px 0 var(--main);font-size:20px}
+  .lv:active{box-shadow:0 1px 0 var(--main)}
+  .lv small{display:block;font-size:14px;font-weight:normal;line-height:1.4}
+  .lv .st{font-size:18px;letter-spacing:1px;white-space:nowrap}
+  .list{display:flex;flex-direction:column;gap:12px}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .topbar{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:17px}
+  .topbar button{background:#fff;border-radius:12px;padding:8px 12px;min-height:44px;font-size:15px;box-shadow:0 3px 0 #b0bec5}
+  .treebox{display:flex;align-items:center;gap:12px}
+  .treebox svg{flex:none}
+  .treebox .info{flex:1;font-size:16px;line-height:1.6}
+  .grow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:bold}
+  .grow .bar{flex:1;height:14px;background:#fff;border-radius:7px;overflow:hidden;box-shadow:inset 0 0 0 2px #d7e6c4}
+  .grow .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8bc34a,#43a047);transition:width .5s}
+  .question{text-align:center;font-weight:bold;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .question .w{font-size:40px;color:var(--main-d);letter-spacing:2px}
+  .question .s{font-size:26px;line-height:1.7}
+  .question .d{font-size:20px;line-height:1.7;font-weight:normal}
+  .question .ask{font-size:16px}
+  .slot{display:inline-block;min-width:3.2em;border-bottom:4px solid var(--main);color:transparent}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .choice{position:relative;min-height:72px;border-radius:18px;font-size:24px;font-weight:bold;background:#fff;box-shadow:0 5px 0 var(--main-d);padding:8px;line-height:1.3}
+  .choice:active{transform:translateY(4px);box-shadow:0 1px 0 var(--main-d)}
+  .choice.right{background:#c8f7c5}.choice.wrong{background:#ffd6cf;animation:shake .35s}
+  .choice:disabled{opacity:.55}.choice.right:disabled{opacity:1}
+  .choice .k{display:none;position:absolute;left:8px;top:6px;font-size:12px;color:#90a4ae;font-weight:normal}
+  @media (hover:hover) and (pointer:fine){.choice .k{display:block}}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #msg{text-align:center;font-size:18px;font-weight:bold;min-height:28px;margin:0;line-height:1.6}
+  #msg.good{color:var(--good)}#msg.bad{color:var(--bad)}
+  .stars{text-align:center;font-size:60px;letter-spacing:6px}.stars .off{filter:grayscale(1);opacity:.3}
+  .center{text-align:center}
+  ol{margin:0;padding-left:1.3em;line-height:1.8;font-size:16px}
+  @media (max-width:370px){.question .w{font-size:34px}.question .s{font-size:23px}.choice{font-size:21px}}
+  @media (prefers-reduced-motion:reduce){.grow .bar i{transition:none}.choice.wrong{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- タイトル -->
+  <section id="title" class="screen on">
+    <h1>🌳 ことば ぐんぐん</h1>
+    <div class="panel bubble"><div class="who">🐿️</div><div class="say">ことばの もんだいに せいかいすると「ことばの き」が ぐんぐん そだつよ。10もん せいかいするごとに みが なるよ！</div></div>
+    <div class="panel treebox"><div id="titleTree"></div><div class="info" id="titleInfo"></div></div>
+    <p class="sub">あそびかたを えらんでね</p>
+    <div class="list" id="modes"></div>
+    <div class="row">
+      <button class="big ghost" id="btnHow" style="font-size:18px">❓ あそびかた</button>
+      <button class="big ghost" id="btnSound" style="font-size:18px">🔊 おと：あり</button>
+    </div>
+  </section>
+
+  <!-- あそびかた -->
+  <section id="how" class="screen">
+    <h1 style="font-size:26px">❓ あそびかた</h1>
+    <div class="panel"><ol>
+      <li>「はんたいことば」は、はんたいの いみの ことばを えらぶよ。（おおきい ⇔ ちいさい）</li>
+      <li>「なかまはずれ」は、4つの なかから なかまで ない ことばを えらぶよ。</li>
+      <li>「ようすことば」は、ぶんに ぴったりの ことばを えらぶよ。（ほしが きらきら ひかる）</li>
+      <li>「ことばの いみ」は、せつめいに あう ことばを えらぶよ。</li>
+      <li>せいかいすると「ことばの き」が そだつよ。まちがえても だいじょうぶ。</li>
+      <li>さいしょに あてた かずで ⭐ が きまるよ。パソコンでは すうじキー 1〜4 でも えらべるよ。</li>
+    </ol></div>
+    <button class="big" id="btnHowBack">わかった！</button>
+  </section>
+
+  <!-- ゲーム -->
+  <section id="game" class="screen">
+    <div class="topbar"><button id="btnQuit">◀ もどる</button><span id="qno"></span><span id="score"></span></div>
+    <div class="grow"><span>🌳 ことばの き</span><div class="bar"><i id="growBar"></i></div><span id="growLeft"></span></div>
+    <div class="panel question" id="question"></div>
+    <div class="choices" id="choices"></div>
+    <p id="msg"></p>
+  </section>
+
+  <!-- けっか -->
+  <section id="result" class="screen">
+    <h1 style="font-size:28px">🎉 おつかれさま！</h1>
+    <div class="panel">
+      <div class="stars" id="resStars"></div>
+      <p class="center" id="resText" style="font-size:18px;margin:4px 0"></p>
+    </div>
+    <div class="panel treebox"><div id="resTree"></div><div class="info" id="resInfo"></div></div>
+    <div class="panel bubble"><div class="who">🐿️</div><div class="say" id="resSay"></div></div>
+    <button class="big" id="btnAgain">🔁 もういちど</button>
+    <button class="big ghost" id="btnTop">🏠 タイトルへ</button>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const STORE_KEY = "kotoba_gungun_v1";   // 作品ごとの接頭辞 kotoba_gungun_
+  const ROUND = 10;
+
+  // ===== ことば データ =====
+  // はんたいことば：しゅるい（a ようす・v うごき・n ばしょ／とき）|ことば|はんたい
+  // 「たかい⇔やすい」「あつい⇔つめたい」「しずか⇔にぎやか」のように こたえが 2つに なる ことばは いれない
+  const PAIRS = `a|おおきい|ちいさい
+a|ながい|みじかい
+a|たかい|ひくい
+a|おもい|かるい
+a|はやい|おそい
+a|あかるい|くらい
+a|ふとい|ほそい
+a|ひろい|せまい
+a|つよい|よわい
+a|あたらしい|ふるい
+a|あつい|さむい
+a|ふかい|あさい
+a|おおい|すくない
+a|ちかい|とおい
+a|かたい|やわらかい
+a|うれしい|かなしい
+a|きれい|きたない
+a|あまい|からい
+a|しずか|うるさい
+v|おきる|ねる
+v|はいる|でる
+v|あける|しめる
+v|かつ|まける
+v|わらう|なく
+v|ふえる|へる
+v|つける|けす
+v|おす|ひく
+n|うえ|した
+n|みぎ|ひだり
+n|まえ|うしろ
+n|ひる|よる`.split("\n").map(l => { const [t, a, b] = l.split("|"); return { t, a, b }; });
+
+  // なかまはずれ：なかまの なまえ|かぞく（おなじ かぞくどうしは まぜない）|ことば
+  const GROUPS = `くだもの|たべもの|りんご,みかん,ぶどう,もも,バナナ,なし
+やさい|たべもの|にんじん,たまねぎ,キャベツ,だいこん,ピーマン,きゅうり,なす
+どうぶつ|いきもの|いぬ,ねこ,うさぎ,ぞう,きりん,くま,さる
+とり|いきもの|すずめ,からす,はと,にわとり,ペンギン,つる
+むし|いきもの|ちょう,とんぼ,せみ,あり,ばった,かぶとむし
+さかな|いきもの|まぐろ,さんま,いわし,さけ,めだか,たい
+のりもの|のりもの|でんしゃ,バス,ひこうき,ふね,じてんしゃ,タクシー
+ぶんぼうぐ|ぶんぼうぐ|えんぴつ,けしごむ,はさみ,じょうぎ,ノート,のり
+からだ|からだ|め,くち,みみ,て,あし,おなか
+いろ|いろ|あか,あお,きいろ,みどり,しろ,くろ
+てんき|てんき|はれ,くもり,あめ,ゆき
+きせつ|きせつ|はる,なつ,あき,ふゆ
+がっき|がっき|ピアノ,たいこ,ふえ,ギター,カスタネット
+かぞく|かぞく|おとうさん,おかあさん,おにいさん,おねえさん,おばあちゃん,おじいちゃん`.split("\n").map(l => { const [name, fam, ws] = l.split("|"); return { name, fam, words: ws.split(",") }; });
+
+  // ようすことば：ぶん（＿ に はいる）|こたえ|ちがう こたえ（ぶんに あわない もの）
+  const YOUSU = `ほしが ＿ ひかる|きらきら|ごろごろ,ぺこぺこ,ざあざあ
+あめが ＿ ふる|ざあざあ|きらきら,ぺこぺこ,にこにこ
+おなかが ＿ だ|ぺこぺこ|きらきら,ざあざあ,ひらひら
+わたあめが ＿ して いる|ふわふわ|ざあざあ,ぺこぺこ,ごろごろ
+あかちゃんが ＿ わらう|にこにこ|ざあざあ,ごろごろ,ぐらぐら
+かみなりが ＿ なる|ごろごろ|ふわふわ,にこにこ,ひらひら
+さくらの はなびらが ＿ まう|ひらひら|ごろごろ,ぺこぺこ,ざあざあ
+くつを ＿に みがいた|ぴかぴか|ぺこぺこ,ごろごろ,ぐうぐう
+つかれて よるは ＿ ねむった|ぐっすり|ぴかぴか,ざあざあ,ひらひら
+いぬが ＿ ほえる|わんわん|にゃあにゃあ,もうもう,ぴよぴよ
+たいこを ＿ たたく|どんどん|ふわふわ,ひらひら,ぺこぺこ
+かめが ＿ あるく|のそのそ|ぴょんぴょん,きらきら,ざあざあ
+うさぎが ＿ はねる|ぴょんぴょん|のそのそ,ざあざあ,ぐうぐう
+のどが かわいて みずを ＿ のむ|ごくごく|ひらひら,きらきら,ふわふわ
+こおりを さわると ＿ する|ひんやり|ぽかぽか,ぺこぺこ,ざあざあ
+はるの ひざしで ＿ あたたかい|ぽかぽか|ひんやり,ざあざあ,ごろごろ
+つよい かぜが ＿ ふく|びゅうびゅう|ぺこぺこ,にこにこ,ぴかぴか
+おゆが ＿ わいて いる|ぐらぐら|ひらひら,ぺこぺこ,にこにこ
+ドアを ＿ たたく|とんとん|ふわふわ,ぽかぽか,ぐうぐう
+なみだが ＿ こぼれる|ぽろぽろ|ごくごく,どんどん,ぴょんぴょん
+ひよこが ＿ なく|ぴよぴよ|わんわん,もうもう,にゃあにゃあ
+いびきを かいて ＿ ねる|ぐうぐう|ぴょんぴょん,ひらひら,きらきら
+あせで シャツが ＿ に なった|びっしょり|ふわふわ,ぴかぴか,ぽかぽか
+せんべいを ＿ たべる|ばりばり|ふわふわ,ひらひら,ぐうぐう`.split("\n").map(l => { const [s, a, w] = l.split("|"); return { s, a, wrong: w.split(",") }; });
+
+  // ことばの いみ：ことば|せつめい（にた いみの ことばは いっしょに いれない）
+  const IMI = `しずか|おとが しなくて、ひっそり して いる ようす
+にぎやか|ひとが おおくて、たのしそうな こえや おとが する ようす
+ていねい|ひとつひとつ きを つけて、きちんと する ようす
+すなお|ひとの いうことを よく きいて、そのまま うけとる ようす
+やさしい|ひとの きもちを かんがえて、おもいやりが ある ようす
+ゆうき|こわくても、にげずに たちむかう こころ
+しょうじき|うそを つかない こと
+けち|おかねや ものを ひとに あげるのを とても いやがる こと
+あわてる|いそいで、おちつきが なくなる こと
+くやしい|まけたり しっぱいしたりして、ざんねんで たまらない きもち
+はずかしい|ひとに みられて、かおが あかく なるような きもち
+なつかしい|むかしの ことを おもいだして、こころが あたたかく なる きもち
+まぶしい|ひかりが つよくて、めを あけて いられない ようす
+すっぱい|レモンや うめぼしのような あじ
+にがい|ピーマンや こい おちゃのような あじ
+たいくつ|やることが なくて、つまらない ようす
+わくわく|たのしみで、むねが はずむ ようす
+どきどき|しんぱいや きんちょうで、むねが はやく うつ ようす
+がっかり|きたいが はずれて、げんきが なくなる ようす
+びっくり|おもいがけない ことに、おどろく ようす
+そっくり|とても よく にて いる ようす
+おみまい|びょうきや けがの ひとを たずねて、げんきづける こと
+ちょきん|おかねを すこしずつ ためる こと
+やくそく|「こう しよう」と、ひとと きめる こと`.split("\n").map(l => { const [w, d] = l.split("|"); return { w, d }; });
+
+  const MODES = [
+    { id: "hantai", name: "はんたいことば", desc: "おおきい ⇔ ちいさい" },
+    { id: "nakama", name: "なかまはずれ", desc: "なかまで ない ことばを さがす" },
+    { id: "yousu", name: "ようすことば", desc: "ほしが「きらきら」ひかる" },
+    { id: "imi", name: "ことばの いみ", desc: "せつめいに あう ことばを えらぶ" }
+  ];
+
+  // ===== もんだいを つくる =====
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const MAKE = {
+    hantai() {
+      return shuffle(PAIRS.slice()).slice(0, ROUND).map(p => {
+        const flip = Math.random() < 0.5, q = flip ? p.b : p.a, ans = flip ? p.a : p.b;
+        const pool = PAIRS.filter(x => x !== p && x.t === p.t).flatMap(x => [x.a, x.b]);
+        return { html: `<div class="w">${q}</div><div class="ask">はんたいの ことばは どれかな？</div>`, ans, opts: shuffle([ans, ...shuffle(pool).slice(0, 3)]), note: `${q} ⇔ ${ans}` };
+      });
+    },
+    nakama() {
+      return shuffle(GROUPS.slice()).concat(shuffle(GROUPS.slice())).slice(0, ROUND).map(g => {
+        const three = shuffle(g.words.slice()).slice(0, 3);
+        const other = pick(GROUPS.filter(x => x.fam !== g.fam));
+        const odd = pick(other.words);
+        return { html: `<div class="ask">なかまはずれは どれかな？</div>`, ans: odd, opts: shuffle([...three, odd]), note: `${three.join("・")}は「${g.name}」。${odd}は「${other.name}」だね。` };
+      });
+    },
+    yousu() {
+      return shuffle(YOUSU.slice()).slice(0, ROUND).map(y => ({
+        html: `<div class="s">${y.s.replace("＿", '<span class="slot">＿</span>')}</div><div class="ask">＿ に はいる ことばは？</div>`,
+        ans: y.a, opts: shuffle([y.a, ...y.wrong]), note: y.s.replace("＿", y.a)
+      }));
+    },
+    imi() {
+      return shuffle(IMI.slice()).slice(0, ROUND).map(x => ({
+        html: `<div class="d">${x.d}</div><div class="ask">どの ことばの せつめい かな？</div>`,
+        ans: x.w, opts: shuffle([x.w, ...shuffle(IMI.filter(y => y !== x)).slice(0, 3).map(y => y.w)]), note: `「${x.w}」は ${x.d}`
+      }));
+    }
+  };
+
+  // ===== ことばの き =====
+  const FRUITS = ["🍎", "🍊", "🍑", "🍐", "🍋", "🍒", "🍇", "🍏"];
+  const FRUIT_POS = [[38, 34], [62, 30], [50, 22], [28, 48], [72, 46], [44, 50], [58, 52], [34, 26], [66, 38], [50, 40], [24, 38], [76, 34], [40, 42], [60, 44], [50, 30], [30, 56], [70, 56], [44, 34], [56, 36], [50, 54]];
+  function treeSvg(total, size) {
+    const stage = total < 10 ? 0 : total < 30 ? 1 : total < 60 ? 2 : 3;
+    const fruits = Math.min(Math.floor(total / 10), FRUIT_POS.length);
+    let s = `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="92" rx="34" ry="6" fill="#a1887f" opacity=".45"/>`;
+    if (stage === 0) s += `<path d="M50 90 V70" stroke="#6d9b3a" stroke-width="4"/><ellipse cx="42" cy="68" rx="9" ry="5" fill="#8bc34a"/><ellipse cx="58" cy="66" rx="9" ry="5" fill="#7cb342"/>`;
+    else {
+      const r = [0, 20, 28, 34][stage], cy = [0, 56, 46, 40][stage];
+      s += `<path d="M46 90 L47 ${cy + 10} L53 ${cy + 10} L54 90 Z" fill="#8d6e63"/>`;
+      s += `<circle cx="50" cy="${cy}" r="${r}" fill="#66bb6a"/><circle cx="${50 - r * .55}" cy="${cy + r * .2}" r="${r * .6}" fill="#4caf50"/><circle cx="${50 + r * .55}" cy="${cy + r * .25}" r="${r * .6}" fill="#43a047"/>`;
+      for (let k = 0; k < fruits; k++) { const [x, y] = FRUIT_POS[k]; if (Math.hypot(x - 50, y - cy) < r + 8) s += `<text x="${x}" y="${y}" font-size="10" text-anchor="middle" dominant-baseline="middle">${FRUITS[k % FRUITS.length]}</text>`; }
+    }
+    return s + "</svg>";
+  }
+  const treeName = total => total < 10 ? "ふたば" : total < 30 ? "わかぎ" : total < 60 ? "おおきな き" : "たいぼく";
+
+  // ===== 保存 =====
+  const store = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; } })();
+  store.best = store.best || {};
+  store.total = store.total || 0;
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 保存できなくても遊べる */ } };
+  let soundOn = store.sound !== false;
+
+  // ===== 効果音 =====
+  let ac = null;
+  function beep(notes) {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+      let t = ac.currentTime;
+      for (const [f, d, type] of notes) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type || "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+        t += d * 0.85;
+      }
+    } catch (e) { /* 音が出せない環境でも続行 */ }
+  }
+  const SFX = {
+    tap: () => beep([[660, .08, "triangle"]]), right: () => beep([[784, .12], [988, .12], [1319, .2]]),
+    wrong: () => beep([[330, .15, "triangle"], [262, .2, "triangle"]]),
+    fruit: () => beep([[659, .1], [880, .1], [1175, .1], [1568, .3]]),
+    clear: () => beep([[523, .14], [659, .14], [784, .14], [1047, .3]])
+  };
+
+  // ===== 画面 =====
+  const $ = id => document.getElementById(id);
+  const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); };
+  const starStr = n => "⭐".repeat(n) + "☆".repeat(3 - n);
+  const starsHtml = n => [0, 1, 2].map(k => k < n ? "⭐" : '<span class="off">⭐</span>').join("");
+  const starsFor = ok => ok >= 9 ? 3 : ok >= 6 ? 2 : 1;
+  const PRAISE = ["せいかい！", "すごい！", "やったね！", "ばっちり！", "さすが！"];
+  const RETRY = ["おしい！ もういちど。", "だいじょうぶ、よく よんでみてね。", "もういちど ちょうせん！"];
+  const treeInfo = () => `<b>${treeName(store.total)}</b><br>せいかい ${store.total}こ・み ${Math.min(Math.floor(store.total / 10), FRUIT_POS.length)}こ<br>つぎの みまで あと ${10 - store.total % 10}`;
+
+  function renderTitle() {
+    $("titleTree").innerHTML = treeSvg(store.total, 96);
+    $("titleInfo").innerHTML = treeInfo();
+    const box = $("modes"); box.innerHTML = "";
+    MODES.forEach(m => {
+      const b = document.createElement("button");
+      b.className = "big lv";
+      b.innerHTML = `<span>${m.name}<small>${m.desc}</small></span><span class="st">${starStr(store.best[m.id] || 0)}</span>`;
+      b.onclick = () => { SFX.tap(); start(m); };
+      box.appendChild(b);
+    });
+    $("btnSound").textContent = soundOn ? "🔊 おと：あり" : "🔈 おと：なし";
+  }
+  function renderGrow() {
+    $("growBar").style.width = (store.total % 10) * 10 + "%";
+    $("growLeft").textContent = `みまで あと ${10 - store.total % 10}`;
+  }
+
+  // ===== ゲーム =====
+  let st = null, timer = 0;
+  function start(mode) {
+    clearTimeout(timer);
+    st = { mode, qs: MAKE[mode.id](), i: 0, ok: 0, gained: 0, fruits: 0, missed: false, locked: false };
+    show("game"); renderGrow(); renderQ();
+  }
+  function renderQ() {
+    const q = st.qs[st.i];
+    st.missed = false; st.locked = false;
+    $("qno").textContent = `もんだい ${st.i + 1}/${st.qs.length}`;
+    $("score").textContent = `⭐ ${st.ok}`;
+    $("msg").textContent = ""; $("msg").className = "";
+    $("question").innerHTML = q.html;
+    const box = $("choices"); box.innerHTML = "";
+    q.opts.forEach((v, n) => {
+      const b = document.createElement("button");
+      b.className = "choice"; b.innerHTML = `<span class="k">${n + 1}</span>${v}`;
+      b.dataset.v = v;
+      b.onclick = () => choose(v, b);
+      box.appendChild(b);
+    });
+  }
+  function choose(v, b) {
+    if (st.locked || b.disabled) return;
+    const q = st.qs[st.i];
+    if (v === q.ans) {
+      st.locked = true; b.classList.add("right");
+      if (!st.missed) st.ok++;
+      store.total++; st.gained++;
+      const fruit = store.total % 10 === 0;
+      if (fruit) st.fruits++;
+      save();
+      $("score").textContent = `⭐ ${st.ok}`;
+      document.querySelectorAll(".choice").forEach(x => x.disabled = true);
+      $("msg").innerHTML = `${pick(PRAISE)}${fruit ? " 🍎 みが なったよ！" : ""}<br><span style="font-weight:normal">${q.note}</span>`; $("msg").className = "good";
+      renderGrow();
+      fruit ? SFX.fruit() : SFX.right();
+      timer = setTimeout(() => { st.i++; st.i >= st.qs.length ? finish() : renderQ(); }, st.mode.id === "nakama" || st.mode.id === "imi" ? 2600 : 1800);
+    } else {
+      st.missed = true; b.classList.add("wrong"); b.disabled = true;
+      $("msg").textContent = pick(RETRY); $("msg").className = "bad";
+      SFX.wrong();
+    }
+  }
+  function finish() {
+    const s = starsFor(st.ok);
+    if (s > (store.best[st.mode.id] || 0)) store.best[st.mode.id] = s;
+    save();
+    $("resStars").innerHTML = starsHtml(s);
+    $("resText").textContent = `${st.qs.length}もん ちゅう ${st.ok}もん、さいしょで せいかい！`;
+    $("resTree").innerHTML = treeSvg(store.total, 96);
+    $("resInfo").innerHTML = treeInfo() + (st.fruits ? `<br>🍎 きょう なった み：${st.fruits}こ` : "");
+    $("resSay").textContent = s === 3 ? "すごい！ ことば はかせだね。ほかの あそびかたにも ちょうせんしよう！"
+      : s === 2 ? "よく がんばったね！ もういちど やると もっと きが そだつよ。"
+      : "さいごまで できたね！ せいかいの あとの せつめいを よむと おぼえやすいよ。";
+    show("result"); SFX.clear();
+  }
+  function toTitle() { clearTimeout(timer); renderTitle(); show("title"); }
+
+  // ===== ボタン =====
+  $("btnHow").onclick = () => { SFX.tap(); show("how"); };
+  $("btnHowBack").onclick = () => { SFX.tap(); show("title"); };
+  $("btnSound").onclick = () => { soundOn = !soundOn; store.sound = soundOn; save(); renderTitle(); SFX.tap(); };
+  $("btnQuit").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnAgain").onclick = () => { SFX.tap(); start(st.mode); };
+  $("btnTop").onclick = () => { SFX.tap(); toTitle(); };
+  document.addEventListener("keydown", e => {
+    const on = document.querySelector(".screen.on").id;
+    if (e.key === "Escape") { if (on !== "title") toTitle(); return; }
+    if (on !== "game" || !st || st.locked) return;
+    const n = Number(e.key), btns = document.querySelectorAll(".choice");
+    if (n >= 1 && n <= btns.length) { e.preventDefault(); btns[n - 1].click(); }
+  });
+
+  renderTitle();
+  // 動作確認用（ゲームの進行には使わない）
+  window.KG = { PAIRS, GROUPS, YOUSU, IMI, MODES, MAKE, treeSvg, get state() { return st; }, store };
+})();
+</script>
+</body>
+</html>

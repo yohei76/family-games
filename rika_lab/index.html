@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ふしぎ りか けんきゅうじょ</title>
+<!--
+  ふしぎ りか けんきゅうじょ（family-games 学習アプリ・理科）。画面の 作りは けいさん ロケットと 共通
+  - 単一HTML・外部リソース不使用。保存は localStorage（STORE_KEY）のみ
+  - build.py が この core.html に grades/g1.js〜 を うめこむ。無料版は 1〜3年だけ（4〜6年の コードは はいらない）
+-->
+<style>
+  :root{--main:#2e9e8f;--main-d:#14665b;--sun:#ffc107;--ink:#333;--card:#fffdf5;--good:#43a047;--bad:#e5533d}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(#d9f3ee,#fff6dc);display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
+  #app{width:100%;max-width:480px;padding:14px 14px 28px;display:flex;flex-direction:column}
+  .screen{display:none;flex-direction:column;gap:12px}
+  .screen.on{display:flex}
+  h1{margin:8px 0 0;text-align:center;font-size:30px;line-height:1.3;color:var(--main-d);text-shadow:2px 2px 0 #fff}
+  h2{margin:4px 0 0;text-align:center;font-size:24px;color:var(--main-d)}
+  .sub{text-align:center;font-size:15px;margin:0}
+  .panel{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .bubble{display:flex;gap:10px;align-items:center}
+  .who{font-size:44px;line-height:1;flex:none}
+  .say{background:#fff;border:3px solid var(--main);border-radius:16px;padding:10px 12px;font-size:17px;line-height:1.6;flex:1}
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:4px solid #ff9800;outline-offset:2px}
+  .big{display:block;width:100%;min-height:60px;border-radius:18px;font-size:21px;font-weight:bold;background:var(--sun);box-shadow:0 5px 0 #c79100;padding:10px}
+  .big:active{transform:translateY(4px);box-shadow:0 1px 0 #c79100}
+  .ghost{background:#fff;box-shadow:0 5px 0 #b0bec5}
+  .ghost:active{box-shadow:0 1px 0 #b0bec5}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .topbar{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:17px}
+  .topbar button{background:#fff;border-radius:12px;padding:8px 12px;min-height:44px;font-size:15px;box-shadow:0 3px 0 #b0bec5}
+  /* がくねん */
+  .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .grades button{min-height:64px;border-radius:16px;background:#fff;box-shadow:0 4px 0 #b0bec5;font-size:17px;font-weight:bold;line-height:1.3;padding:4px}
+  .grades button small{display:block;font-size:12px;font-weight:normal}
+  .grades button.sel{background:var(--main);color:#fff;box-shadow:0 4px 0 var(--main-d)}
+  .grades button.lock{background:#eceff1;color:#90a4ae;box-shadow:0 4px 0 #cfd8dc}
+  .units{display:flex;flex-direction:column;gap:10px}
+  .unit{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#fff;box-shadow:0 4px 0 var(--main);border-radius:16px;min-height:58px;padding:8px 12px;font-size:18px;font-weight:bold}
+  .unit:active{transform:translateY(3px);box-shadow:0 1px 0 var(--main)}
+  .unit small{display:block;font-size:13px;font-weight:normal;line-height:1.4}
+  .lvdots{white-space:nowrap;font-size:13px;letter-spacing:1px}
+  .note{font-size:14px;line-height:1.6;color:#546e7a;text-align:center;margin:0}
+  /* けんきゅういんの くらい */
+  .track{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:6px 10px;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+  .track svg{flex:none;background:#fffaf0;border-radius:10px}
+  .track .tx{flex:1;font-size:13px;font-weight:bold;color:#5d4037}
+  .track .bar{height:10px;border-radius:5px;background:#d5ebe7;overflow:hidden;margin-top:5px}.track .bar i{display:block;height:100%;background:var(--main);transition:width .4s}
+  .info{display:flex;justify-content:space-between;font-size:13px;font-weight:bold;color:#455a64}
+  .question{text-align:center;font-weight:bold;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:20px;line-height:1.7}
+  .question .big-expr{font-size:38px;letter-spacing:1px;line-height:1.4}
+  .question .wp{font-size:19px;text-align:left;font-weight:normal;line-height:1.8;align-self:stretch}
+  .question .fig{display:flex;justify-content:center}
+  .question.long .wp{font-size:16px;line-height:1.6}
+  .figrow{display:flex;align-items:center;justify-content:center;gap:10px;align-self:stretch}
+  .figrow .fig svg{max-width:130px;max-height:124px;width:auto;height:auto}
+  .question>.fig svg{max-height:136px;max-width:100%;width:auto;height:auto}
+  .unitname{font-size:12px;color:#78909c;font-weight:normal}
+  .ansline{font-size:30px;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;min-height:48px}
+  .ansbox{display:inline-flex;align-items:center;justify-content:center;min-width:2.2em;min-height:1.4em;border-bottom:5px solid var(--main);color:var(--main-d);padding:0 4px}
+  .ansbox.cur{background:#fff8e1;border-radius:6px 6px 0 0}
+  .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 3px}
+  .fr i{font-style:normal;display:block;padding:0 3px}
+  .fr i:first-child{border-bottom:2px solid currentColor}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .choice{position:relative;min-height:68px;border-radius:18px;font-size:24px;font-weight:bold;background:#fff;box-shadow:0 5px 0 var(--main-d);padding:8px;line-height:1.3}
+  .choice:active{transform:translateY(4px);box-shadow:0 1px 0 var(--main-d)}
+  .choice.right{background:#c8f7c5}.choice.wrong{background:#ffd6cf;animation:shake .35s}
+  .choice rt,.wp rt,#msg rt,.unit rt{font-size:.5em}.choice.pic{padding:4px;display:flex;align-items:center;justify-content:center}.choice.pic .k{display:block}.choice.txt{font-size:18px}
+  .choice:disabled{opacity:.55}.choice.right:disabled{opacity:1}
+  .choice .k{display:none;position:absolute;left:8px;top:6px;font-size:12px;color:#90a4ae;font-weight:normal}
+  @media (hover:hover) and (pointer:fine){.choice .k{display:block}}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr) 1.15fr;gap:8px}
+  .key small{display:block;font-size:11px;font-weight:normal;line-height:1.2}
+  .key{min-height:56px;border-radius:16px;font-size:26px;font-weight:bold;background:#fff;box-shadow:0 4px 0 var(--main-d)}
+  .key:active{transform:translateY(3px);box-shadow:0 1px 0 var(--main-d)}
+  .key.sm{font-size:16px;background:#eceff1;box-shadow:0 4px 0 #90a4ae}
+  .key.ok{font-size:18px;background:var(--sun);box-shadow:0 4px 0 #c79100}
+  .key:disabled{opacity:.5}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #msg{text-align:center;font-size:18px;font-weight:bold;min-height:28px;margin:0;line-height:1.6}
+  #msg.good{color:var(--good)}#msg.bad{color:var(--bad)}
+  .event{text-align:center;background:#14204a;color:#fff;border-radius:16px;padding:8px;font-size:17px;font-weight:bold}
+  .event.up{background:#2e7d32}
+  .stars{text-align:center;font-size:60px;letter-spacing:6px}.stars .off{filter:grayscale(1);opacity:.3}
+  .center{text-align:center}
+  .zukan{display:flex;flex-direction:column;gap:10px}
+  .zk{display:flex;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:10px}
+  .zk .pic{flex:none;width:84px;height:84px;background:#fffaf0;border-radius:12px}
+  .zk b{font-size:18px}.zk p{margin:2px 0 0;font-size:15px;line-height:1.5}
+  .zk.lock{background:#eceff1;color:#78909c}.zk.lock .pic{opacity:.6}
+  ruby rt{font-size:.5em;font-weight:normal}
+  ol{margin:0;padding-left:1.3em;line-height:1.8;font-size:16px}
+  @media (max-width:370px){.question .big-expr{font-size:32px}.choice{font-size:21px}.key{font-size:24px}}
+  @media (prefers-reduced-motion:reduce){.track .bar i{transition:none}.choice.wrong{animation:none}}
+  @media (max-height:700px){.question .wp{font-size:17px;line-height:1.5}.question.long .wp{font-size:15px;line-height:1.45}.question.long{gap:2px}.figrow .fig svg{max-width:120px;max-height:94px}.question>.fig svg{max-height:98px}.choice.pic svg{width:70px;height:70px}.choice.pic{min-height:0}#game{gap:8px}#game .track{padding:3px 10px}#game .track svg{width:42px;height:42px}}
+  .emo{font-size:46px;line-height:1.15}
+  .choice.txt{font-size:17px}.choice.txt.l{font-size:15px;line-height:1.35}
+  .rankpic{font-size:34px;line-height:1.1;flex:none}
+  .ansp{display:flex;flex-direction:column;gap:8px;text-align:center}.ansp .a{font-size:20px;font-weight:bold;color:var(--good)}.ansp .a svg{vertical-align:middle;background:#fffaf0;border-radius:10px}
+  .ansp p{margin:0;font-size:17px;line-height:1.6;text-align:left}.ansp .new{font-size:14px;font-weight:bold;color:#b26a00}.ansp rt,.card rt{font-size:.5em}
+  details.nt{background:#fff;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.12);padding:0 12px}
+  details.nt summary{cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:bold;font-size:17px}
+  .card{display:flex;gap:10px;align-items:flex-start;border-top:1px dashed #b7d8d3;padding:10px 0;font-size:15px;line-height:1.55}.card .e{font-size:28px;flex:none;width:36px;text-align:center}
+  .card b{display:block}.card i{font-style:normal;color:var(--main-d);font-weight:bold}.card.lock{color:#90a4ae}
+  @media (max-height:700px){.emo{font-size:34px}.choice{min-height:60px}.rankpic{font-size:26px}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- タイトル -->
+  <section id="title" class="screen on">
+    <h1 style="font-size:clamp(20px,6.6vw,30px);white-space:nowrap">🔬 ふしぎ りか けんきゅうじょ</h1>
+    <div class="panel bubble"><div class="who">🦉</div><div class="say" id="titleSay">りかの クイズに さいしょの 1かいで せいかいすると、「はっけんノート」に カードが ふえるよ。めざせ でんせつの はかせ！</div></div>
+    <p class="sub">なんねんせいの もんだいに する？</p>
+    <div class="grades" id="grades"></div>
+    <p class="note" id="gradeNote"></p>
+    <button class="big" id="btnAdv">▶ ぼうけん（おまかせ）</button>
+    <button class="big ghost" id="btnUnits" style="font-size:19px">📚 もんだいを えらぶ</button>
+    <button class="big ghost" id="btnZukan" style="font-size:19px">📒 はっけんノート</button>
+    <div class="row">
+      <button class="big ghost" id="btnHow" style="font-size:18px">❓ あそびかた</button>
+      <button class="big ghost" id="btnSound" style="font-size:18px">🔊 おと：あり</button>
+    </div>
+  </section>
+
+  <!-- あそびかた -->
+  <section id="how" class="screen">
+    <h1 style="font-size:26px">❓ あそびかた</h1>
+    <div class="panel"><ol>
+      <li>「ぼうけん」は、えらんだ がくねんの いろいろな もんだいが 10もん でるよ。</li>
+      <li>せいかいが つづくと、もんだいが むずかしく なるよ。しゅるいごとに レベル1〜5が あるよ。</li>
+      <li>がくねんの もんだいの 7わりが レベル3に なると、つぎの がくねんが ひらくよ。</li>
+      <li>こたえは ボタンで えらぶよ。5・6ねんせいは すうじを うつ けいさんも あるよ。</li>
+      <li>さいしょの 1かいで せいかいすると、その はっけんが「はっけんノート」に のこるよ。カードが ふえると、けんきゅういんの くらいが あがるよ。</li>
+      <li>まちがえても だいじょうぶ。2かい まちがえると ヒントが でるよ。</li>
+      <li>パソコンでは キーボードでも あそべるよ（すうじ・Enter・Backspace）。</li>
+    </ol></div>
+    <div class="panel">
+      <p class="note" style="text-align:left">おうちの かたへ：お子さんの学年から始めたいときは、下のボタンで学年をひらけます。進み具合はこのブラウザの中だけに保存され、外には送られません。実験や観察をするときは、かならず大人といっしょに。太陽を直接見ること、火・薬品・コンセントの電気を使うことは、お子さんだけではさせないでください。</p>
+      <button class="big ghost" id="btnUnlockAll" style="font-size:16px;margin-top:8px">🔓 すべての がくねんを ひらく</button>
+    </div>
+    <button class="big" id="btnHowBack">わかった！</button>
+  </section>
+
+  <!-- もんだい -->
+  <section id="unitSel" class="screen">
+    <div class="topbar"><button id="btnUnitsBack">◀ もどる</button><span id="unitGradeName"></span><span></span></div>
+    <div class="grades" id="grades2"></div>
+    <div class="units" id="unitList"></div>
+  </section>
+
+  <!-- ゲーム -->
+  <section id="game" class="screen">
+    <div class="topbar"><button id="btnQuit">◀ もどる</button><span id="qno"></span><span id="score"></span></div>
+    <div class="track"><span id="artPic" class="rankpic"></span><div class="tx"><span id="artName"></span><div class="bar"><i id="artBar"></i></div></div></div>
+    <div class="info"><span id="unitInfo"></span><span id="fuelLeft"></span></div>
+    <div class="panel question" id="question"></div>
+    <div id="answerArea"></div>
+    <p id="msg"></p>
+  </section>
+
+  <!-- けっか -->
+  <section id="result" class="screen">
+    <h1 style="font-size:28px">🎉 おつかれさま！</h1>
+    <div class="panel">
+      <div class="stars" id="resStars"></div>
+      <p class="center" id="resText" style="font-size:18px;margin:4px 0"></p>
+      <p class="center" id="resFuel" style="font-size:15px;margin:4px 0"></p>
+    </div>
+    <div id="resEvents" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="panel bubble"><div class="who">🦉</div><div class="say" id="resSay"></div></div>
+    <button class="big" id="btnAgain">🔁 もういちど</button>
+    <button class="big ghost" id="btnTop">🏠 タイトルへ</button>
+  </section>
+
+  <!-- ずかん -->
+  <section id="zukanScr" class="screen">
+    <div class="topbar"><button id="btnZukanBack">◀ もどる</button><span id="zukanCount"></span><span></span></div>
+    <h2>📒 はっけんノート</h2>
+    <div class="grades" id="grades3"></div>
+    <div class="zukan" id="zukan"></div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const EDITION = "free";
+  const MAX_GRADE = EDITION === "full" ? 6 : 3;
+  const STORE_KEY = "rika_lab_v1";   // 作品ごとの接頭辞 rika_lab_
+  const ROUND = 10;
+
+  // ===== もんだいづくりの どうぐ（grades/*.js から つかう） =====
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rb = (k, y) => `<ruby>${k}<rt>${y}</rt></ruby>`;
+  const wp = s => `<div class="wp">${s}</div>`;
+  // 問題の かたち: { text, ans:{t:"int", v} または {t:"choice", v, opts, show（えの せんたくし）}, key（くりかえし ぼうし）, expr（けんさ用の 式）, fig, tip（1かい まちがえた とき）, explain }
+  const mk = s => String(s || "").replace(/《([^=》]+)=([^》]+)》/g, (_, k, y) => rb(k, y));   // 《漢字=よみ》→ ふりがな
+  const emo = e => `<div class="emo">${e}</div>`;
+  const mkx = o => (o.explain ? { ...o, explain: mk(o.explain) } : o);
+  const intQ = (text, v, key, expr, more = {}) => { const { suf, pre, ...o } = more; return { text: wp(mk(text)), ans: { t: "int", v, suf, pre }, key, expr, ...mkx(o) }; };
+  const nameQ = (text, v, names, key, more = {}) => ({ text: wp(mk(text)), ans: { t: "choice", v: mk(v), opts: shuffle([v, ...shuffle(names.filter(x => x !== v)).slice(0, 3)].map(mk)) }, key, ...mkx(more) });
+  // えの せんたくし：pics = [[みわける ことば, svg], …]、さいしょが 正解
+  const picQ = (text, pics, key, more = {}) => ({ text: wp(mk(text)), ans: { t: "choice", v: pics[0][0], opts: shuffle(pics.map(p => p[0])), show: Object.fromEntries(pics) }, key, ...mkx(more) });
+
+  // ===== たんげん（grades/*.js が R で とうろくする） =====
+  // Q = 1ぎょう 1もん、sets = なかまわけ、seq = じゅんばん、more = その場で つくる 問題。
+  // Q・sets・seq は「はっけんノート」の カード（cards）に なる
+  const UNITS = [];
+  const used = new Set();   // この 1かい（10もん）で もう 出した もの
+  function R(u) {
+    for (const k of ["name", "desc", "tip"]) u[k] = mk(u[k]);
+    const cards = u.cards = [], items = u.items = [], next = u.grade <= 2 ? "つぎ" : "次";
+    const add = (lv, card, make) => { const it = { lv, c: card ? cards.push(card) - 1 : -1 }; it.make = () => ({ ...make(it), item: it }); items.push(it); };
+    const choice = (text, v, wrongs, e, x, key, src) => ({ text: wp(text), fig: e ? emo(e) : "", ans: { t: "choice", v, opts: shuffle([v, ...wrongs]) }, key, explain: x, src });
+    u.Q.trim().split("\n").forEach(row => {
+      const [lv, t, v, w, x, e] = row.trim().split("|").map(mk);
+      add(+lv, { e, t, v, x }, it => choice(t, v, w.split(";"), e, x, u.id + it.c, "q"));
+    });
+    for (const s of u.sets || []) add(s.lv || 1, { e: "🔎", t: mk(s.a), v: s.A.map(mk).join("、"), x: mk(s.x) }, it => {
+      const f = Math.random() < .5, v = pick(f ? s.A : s.B), ng = (f ? s.B : s.A).concat(s.extra || []);
+      return choice(mk(f ? s.a : s.b), mk(v), shuffle(ng.slice()).slice(0, 3).map(mk), "", mk(s.x), u.id + it.c + v, { ok: f ? s.A : s.B, ng });
+    });
+    for (const s of u.seq || []) add(2, { e: "🔢", t: mk(s.t), v: s.l.map(mk).join(" → "), x: "" }, it => {
+      const l = s.l, n = l.length, kind = s.cyc ? "next" : pick(["next", "next", "first", "last"]), i = rand(0, s.cyc ? n - 1 : n - 2);
+      const v = kind === "first" ? l[0] : kind === "last" ? l[n - 1] : l[(i + 1) % n];
+      const ng = shuffle(l.filter(x => x !== v && !(kind === "next" && x === l[i])).concat(s.e || [])).slice(0, 3);
+      const ask = kind === "first" ? `いちばん はじめは どれ？` : kind === "last" ? `いちばん さいごは どれ？` : `「${mk(l[i])}」の ${next}は どれ？`;
+      return choice(`${mk(s.t)}で、${ask}`, mk(v), ng.map(mk), "", l.map(mk).join(" → "), u.id + it.c + kind + i, { l, cyc: !!s.cyc, kind, prev: l[i] });
+    });
+    for (const m of u.more || []) add(m.lv, null, () => m.gen());
+    // レベル lv の 問題：lv+1 までの うち まだ 出して いない もの。レベルが ちかい ものと、まだ はっけんして いない ものを おおめに
+    u.gen = lv => {
+      let pool = items.filter(x => x.lv <= lv + 1 && !used.has(x));
+      if (!pool.length) pool = items.filter(x => !used.has(x));
+      if (!pool.length) pool = items;
+      const w = pool.map(x => (x.lv > lv ? 1 : Math.max(1, 4 - (lv - x.lv))) * (x.c >= 0 && !isFound(u, x.c) ? 2 : 1));
+      let r = Math.random() * w.reduce((a, b) => a + b, 0), k = 0;
+      while (k < pool.length - 1 && (r -= w[k]) >= 0) k++;
+      return pool[k].make();
+    };
+    UNITS.push(u);
+  }
+  const isFound = (u, c) => (store.found[u.id] || []).includes(c);
+
+  // ===== がくねんごとの もんだい（build.py が ここに うめこむ） =====
+    // ===== 1ねんせい（せいかつかの はんい） =====
+  // Q の 1ぎょう: レベル|もんだい|せいかい|まちがい;まちがい;まちがい|はっけん（かいせつ）|え
+  R({ id: "g1_asagao", grade: 1, name: "あさがおを そだてよう", icon: "🌱", desc: "たね・め・つる・はな", tip: "はちで そだてた ときの ことを おもいだそう。",
+    Q: `1|あさがおの たねは なにいろ？|くろ|あか;きいろ;みどり|あさがおの たねは くろくて、みかんの ふさの ような かたち。|🌱
+1|たねを まいた あと、まいにち あげる ものは？|みず|おかし;ぎゅうにゅう;しお|つちが かわいたら みずを あげると、めが でる。|🪴
+2|あさがおの はなが さくのは、いつごろ？|あさ|ゆうがた;よなか;ばんごはんの あと|あさがおは あさ はやくに さいて、ひるごろには しぼむ ことが おおい。|🌺
+2|あさがおの くきは、どのように のびる？|ぼうに まきついて のびる|じめんの なかに のびる;まるく ふくらむ;すぐに きの みきに なる|あさがおの くきは「つる」と いって、ぼうに まきつきながら のびる。|🌿
+3|あさがおの めが でた とき、はじめに ひらく はは なんまい？|2まい|1まい;5まい;10まい|はじめに ひらく 2まいの はは、あとから でる はと かたちが ちがう。|🌱
+3|はなが しぼんだ あと、その ところに できる ものは？|みと たね|あたらしい ね;はちみつ;つちの だんご|みの なかに、らいねん まける たねが はいって いる。|🌰
+4|めが たくさん でて こみあって きたら、どう する？|すこし ぬいて まびく|みずを とめる;はっぱを ぜんぶ とる;くらい へやに いれる|まびくと、のこった なえに ひかりと ばしょが いきわたる。|🪴
+5|1つの あさがおの みに、たねは だいたい いくつ はいって いる？|6つくらい|100こくらい;50こくらい;1000こくらい|あさがおの みは なかが わかれて いて、ぜんぶで 6つくらいの たねが はいる。|🌰`,
+    seq: [{ t: "あさがおが そだつ じゅんばん", l: ["たね", "め", "つる", "つぼみ", "はな", "み"] }] });
+
+  R({ id: "g1_kisetsu", grade: 1, name: "きせつを さがそう", icon: "🍁", desc: "はる・なつ・あき・ふゆ", tip: "そとで みた けしきを おもいだそう。",
+    Q: `1|まつぼっくりや どんぐりを たくさん ひろえる きせつは？|あき|はる;なつ;しょうがつ|どんぐりは、きの みが あきに じゅくして おちた もの。|🌰
+1|ゆきが ふって、いきが しろく なる きせつは？|ふゆ|なつ;はる;あきの はじめ|いきの なかの みずが ひえて、しろく みえる。|⛄
+2|いちょうの はは、あきに なにいろに なる？|きいろ|あお;くろ;むらさき|いちょうは きいろ、もみじは あかに なる ものが おおい。|🍂
+3|どんぐりは なにの み？|コナラや クヌギなどの き|チューリップ;あさがお;いね|どんぐりは コナラ・クヌギ・カシなどの きの み。|🌰
+4|ふゆの さくらの きの えだに ついて いる、かたい つぶは なに？|はるに ひらく め|むしの たまごだけ;こおりの つぶ;まつぼっくり|ふゆの めは かたい かわで さむさを ふせいで、はるを まって いる。|🌸
+5|ふゆに なると、テントウムシは どうして いる ことが おおい？|おちばの したなどで じっと して いる|まいにち はなの みつを すう;みずの なかを およぐ;たかい そらを とびつづける|ナナホシテントウは、おちばや くさの かげで せいちゅうの まま ふゆを こす。|🐞`,
+    sets: [{ a: "はるに さく はなは どれ？", A: ["🌷 チューリップ", "🌸 さくら", "🌼 たんぽぽ", "なのはな"], b: "はるに さく はなで ないのは どれ？", B: ["🌻 ひまわり", "コスモス", "あさがお", "ヒガンバナ"], x: "ひまわりと あさがおは なつ、コスモスと ヒガンバナは あきの はな。" },
+      { a: "なつに よく みられるのは どれ？", A: ["セミが なく", "ひまわりが さく", "かぶとむしが きに あつまる"], b: "なつの ようすで ないのは どれ？", B: ["しもばしらが できる", "さくらが さく", "いちょうの はが きいろく なる", "いけに こおりが はる"], x: "なつは ひが ながく、あつい。セミや かぶとむしが みられる。" }],
+    seq: [{ t: "1ねんの きせつの じゅんばん", l: ["はる", "なつ", "あき", "ふゆ"], e: "しょうがつ", cyc: true }] });
+
+  R({ id: "g1_mushi", grade: 1, name: "むしを さがそう", icon: "🐞", desc: "すみかと たべもの", tip: "その むしを、どこで みつけたかな。",
+    Q: `1|ダンゴムシを さわると どう なる？|まるく なる|はねを だして とぶ;おおきな こえで なく;ひかる|ダンゴムシは まるく なって みを まもる。|🪨
+1|アリの すは どこに ある ことが おおい？|つちの なか|みずの なか;くもの うえ;はなの なか|アリは つちの なかに へやと みちを つくる。|🐜
+2|セミの ぬけがらが よく みつかるのは どこ？|きの みきや はの うら|いけの そこ;れいぞうこ;つくえの なか|セミの こどもは つちから でて、きに のぼって からを ぬぐ。|🔎
+2|カブトムシが すきな たべものは？|きの しる|ちいさな むし;いし;さかな|カブトムシは クヌギなどの きから でる しるを なめる。|🪲
+3|よる、くさむらで「リーンリーン」と なく むしは？|スズムシ|チョウ;テントウムシ;アリ|スズムシは おすが はねを こすって おとを だす。|🎵
+4|ナナホシテントウの たべものは？|アブラムシ|きの しる;はなびら;どんぐり|ナナホシテントウは、くさに つく ちいさな アブラムシを たべる。|🐞
+5|スズムシや コオロギは、どうやって おとを だす？|はねを こすりあわせる|くちで うたう;あしで じめんを たたく;おなかを ふくらます|なくのは おすで、はねと はねを こすって おとを だす。|🦗`,
+    sets: [{ a: "はねで とぶ むしは どれ？", A: ["🦋 チョウ", "トンボ", "🐝 ハチ", "🐞 テントウムシ"], b: "はねで とばないのは どれ？", B: ["ダンゴムシ", "ミミズ", "🐌 カタツムリ", "ムカデ"], x: "ダンゴムシや ミミズ、カタツムリには はねが ない。" }] });
+
+  R({ id: "g1_doubutsu", grade: 1, name: "どうぶつと なかよし", icon: "🐰", desc: "からだと くらし", tip: "からだの かたちと、たべものを くらべて みよう。",
+    Q: `1|ウサギの ながい ところは どこ？|みみ|しっぽ;くび;はな|ながい みみで、ちいさな おとも よく きける。|🐰
+1|にわとりの こどもは なんと いう？|ひよこ|おたまじゃくし;こいぬ;やご|ひよこは たまごから うまれる。|🐔
+2|いきものを さわった あと、かならず する ことは？|てを あらう|すぐに おやつを たべる;めを こする;なにも しない|いきものにも じぶんにも、よごれや ばいきんを うつさない ため。|🧼
+3|ゾウは、ながい はなを なにに つかう？|みずを すったり ものを つかんだり する|あるく;みる;とぶ|ゾウの はなは、てのように つかえる。みずは はなで すって くちに いれる。|🐘
+4|ウサギや モルモットを だく とき、よいのは？|ひざの うえで やさしく ささえる|みみを もって つるす;しっぽを ひっぱる;たかい ところで だく|たかい ところから おちると ほねを おる ことが ある。|🐹
+5|ペンギンは、どの なかま？|とり|さかな;カエル;むし|ペンギンは とべないけれど、はねが あり、たまごを うむ とりの なかま。|🐧`,
+    sets: [{ a: "たまごから うまれるのは どれ？", A: ["🐔 にわとり", "🐢 カメ", "🐸 カエル", "🐦 スズメ"], b: "おかあさんの おちちで そだつのは どれ？", B: ["🐶 イヌ", "🐱 ネコ", "🐮 ウシ", "🐰 ウサギ"], x: "イヌや ネコは おかあさんの おなかで そだって うまれ、おちちを のむ。" },
+      { a: "くさや はを よく たべるのは どれ？", A: ["🐰 ウサギ", "🐮 ウシ", "🐴 ウマ", "🦒 キリン"], b: "にくを よく たべるのは どれ？", B: ["🦁 ライオン", "🐯 トラ", "🐆 ヒョウ", "🐺 オオカミ"], x: "にくを たべる どうぶつは、とがった はを もって いる。" }] });
+
+  R({ id: "g1_mizukaze", grade: 1, name: "みずと かぜで あそぼう", icon: "💧", desc: "しゃぼんだま・かざぐるま・こおり", tip: "あそんだ ときに どう なったかな。",
+    Q: `1|かざぐるまは、なにの ちからで まわる？|かぜ|ひかり;におい;おと|かぜが はねに あたると まわる。はしっても まわるよ。|🎐
+1|みずを とても つめたく すると、なにに なる？|こおり|すな;かみ;いし|みずは ひやすと こおりに なる。|🥶
+2|しゃぼんだまを ふくらませて いる ものは？|いき（くうき）|みずだけ;すな;こな|しゃぼんだまの なかは くうき。まくが とても うすくて かるいので、かぜに のって ふわふわ とぶ。|💧
+3|からの コップを さかさまに して みずに おしこむと、なかに みずが あまり はいらないのは なぜ？|なかに くうきが あるから|コップが おもいから;みずが きらいだから;コップが まるいから|めに みえないけれど、コップの なかは くうきで いっぱい。|🥛
+4|しろい アサガオの はなから いろみずを つくれないのは なぜ？|いろの もとが ほとんど ないから|みずを はじくから;はなが ちいさいから;においが つよいから|こい いろの はなびらを もむと、いろの もとが みずに でて くる。|🌸
+5|おなじ こおりを はやく とかすには、どこに おくと よい？|ひなたの あたたかい ところ|れいぞうこの なか;ひかげの すずしい ところ;ゆきの うえ|こおりは あたたかい ところほど はやく とける。|☀️`,
+    sets: [{ a: "みずに いれると うくのは どれ？", A: ["🍂 かれた おちば", "ペットボトルの ふた", "わりばし", "はっぽうスチロール"], b: "みずに いれると しずむのは どれ？", B: ["🪨 いし", "ビーだま", "🔩 てつの ねじ", "10えんだま"], x: "きや はっぽうスチロールは うき、いしや てつは しずむ。" }] });
+
+  R({ id: "g1_sora", grade: 1, name: "おひさまと かげ", icon: "☀️", desc: "ひなた・ひかげ・よるの そら", tip: "おひさまと ものの ばしょを かんがえよう。",
+    Q: `1|はれた ひ、ひなたと ひかげでは どちらの じめんが あたたかい？|ひなた|ひかげ;どちらも こおって いる;いつも おなじ|おひさまが あたると、じめんが あたたまる。|☀️
+1|かげが できるのは、どんな とき？|ひかりが ものに さえぎられた とき|あめが やんだ とき;かぜが とまった とき;おなかが すいた とき|ひかりが とどかない ところが、くらい かげに なる。|👤
+2|おひさまに むかって たつと、じぶんの かげは どこに できる？|うしろ|まえ;あたまの うえ;できない|かげは おひさまの はんたいがわに できる。|🧍
+3|じぶんが てを あげると、かげは どう なる？|かげも てを あげる|かげが きえる;なにも かわらない;かげだけ すわる|かげは、ものと おなじ うごきを する。|🙋
+4|おひさまを ちょくせつ みては いけないのは なぜ？|めを いためるから|おひさまが かくれるから;くしゃみが とまらないから;あつく なるから|とても つよい ひかりなので、めの なかが きずつく ことが ある。|🕶️
+5|にじが みえやすいのは、どんな とき？|あめの あとに おひさまが でた とき|まよなか;ゆきが つもった よる;くもが ぜんぜん ない あさ|おひさまを うしろに して、あめが ふって いる ほうを みると みつけやすい。|🌈`,
+    sets: [{ a: "よるの そらで みる ものは どれ？", A: ["⭐ ほしの ならび", "🎆 うちあげはなび", "🌌 あまのがわ"], b: "ひるの そらで みる ものは どれ？", B: ["🌈 にじ", "☀️ おひさま", "あおい そら"], extra: ["🌊 うみの そこ", "🪨 つちの なか"], x: "ほしは ひるも あるけれど、そらが あかるいので みえない。" }] });
+
+  // ===== 2年生（せいかつかの はんい） =====
+  R({ id: "g2_yasai", grade: 2, name: "野さいを そだてよう", icon: "🍅", desc: "なえ・花・み", tip: "毎日 お店や 食たくで 見る 野さいを 思い出そう。",
+    Q: `1|ミニトマトの みは、はじめ 何色？|みどり|赤;黒;青|みどりの みが、日に当たりながら 赤く なって いく。|🍅
+1|ミニトマトの 花は 何色？|黄色|青;黒;むらさき|黄色い 花が さいた 後に、みが できる。|🌼
+2|ナスの 花は 何色？|むらさき|赤;黄色;黒|ナスは 花も みも むらさき色の ものが 多い。|🍆
+2|ミニトマトの なえに ぼう（しちゅう）を 立てるのは なぜ？|くきが たおれないように ささえるため|虫を よぶため;水を ためるため;みを 青く するため|みが つくと おもく なるので、ぼうで ささえる。|🪴
+3|サツマイモの 食べる ところは どこ？|《根=ね》が 太った ところ|花;はっぱ;たね|サツマイモは 《根=ね》に えいようを ためて 太く なる。|🍠
+3|キャベツの 食べる ところは どこ？|はっぱ|《根=ね》;花びら;たね|キャベツは はっぱが 何まいも かさなって まるく なる。|🥬
+4|ジャガイモは、どこが 太った もの？|地下の くき|《根=ね》;花;み|ジャガイモは 土の 中の くきが 太った もの。だから めが 出る くぼみが ある。|🥔
+4|キュウリの みが できるのは、どんな 花？|ねもとに 小さな みの 形が ある 花|さく 前に おちた 花;黒い 花;どの 花にも できる|キュウリには お花と め花が あり、みに なるのは め花。|🥒
+5|トマトの わきから 出る めを つむのは なぜ？|えいようを みに 回すため|花の 色を かえるため;虫に 食べさせるため;水を はじくため|わきめを つむと、みに えいようが 行きやすく なる。|🍅`,
+    sets: [{ a: "土の 中で 大きく なる ものは どれ？", A: ["🥕 ニンジン", "ダイコン", "🍠 サツマイモ", "🥔 ジャガイモ"], b: "土の 上に みが なる ものは どれ？", B: ["🍅 トマト", "🍆 ナス", "🥒 キュウリ", "ピーマン"], x: "ニンジンと ダイコン、サツマイモは おもに 《根=ね》、ジャガイモは 地下の くきを 食べる。" }],
+    seq: [{ t: "ミニトマトが そだつ じゅん番", l: ["なえを うえる", "つぼみが つく", "花が さく", "みどりの みが つく", "みが 赤く なる"] }] });
+
+  R({ id: "g2_mushi", grade: 2, name: "虫の からだと くらし", icon: "🦗", desc: "かい方と 食べもの", tip: "虫を よく 見た ときの ことを 思い出そう。",
+    Q: `1|アゲハの よう虫が 食べるのは？|ミカンの なかまの はっぱ|小さな 虫;木の えだ;土|アゲハは、ミカンや サンショウの はっぱに たまごを うむ。|🐛
+1|バッタを かう とき、ケースに 入れる ものは？|エノコログサなどの 草|石だけ;さとう水だけ;何も 入れない|トノサマバッタや ショウリョウバッタは、イネの なかまの 草を 食べる。|🦗
+2|カマキリの 前足は、何の ために かまの 形を して いる？|虫を つかまえるため|土を ほるため;歌うため;およぐため|カマキリは じっと まって、かまの 前足で 虫を とらえる。|🌿
+2|バッタが 遠くまで とべるのは、どこが 大きいから？|後ろ足|前足;目;口|太くて 長い 後ろ足で、地めんを 強く ける。|🦗
+3|トンボの よう虫を 何と いう？|ヤゴ|イモムシ;オタマジャクシ;ボウフラ|ヤゴは 水の 中で くらし、小さな 生きものを 食べる。|💧
+4|ダンゴムシの 足は 何本？（大人）|14本|6本;8本;4本|ダンゴムシは こん虫では なく、エビや カニに 近い なかま。|🪨
+4|カブトムシの よう虫は、どこで くらす？|くさった おちばなどの まざった 土の 中|花の 中;水の 中;木の てっぺん|よう虫は くさった 木や おちばを 食べて 大きく なる。|🪲
+5|クモが あみを はるのは なぜ？|えさの 虫を つかまえるため|風を よけるため;水を のむため;音を きくため|ねばる 糸に かかった 虫を 食べる。クモは 足が 8本。|🕸️`,
+    sets: [{ a: "草や はっぱを 食べる 虫は どれ？", A: ["ショウリョウバッタ", "モンシロチョウの よう虫", "アゲハの よう虫"], b: "ほかの 虫を 食べるのは どれ？", B: ["カマキリ", "トンボ", "ナナホシテントウ"], x: "カマキリや トンボは、生きた 虫を つかまえて 食べる。" }] });
+
+  R({ id: "g2_mizube", grade: 2, name: "水べの 生きもの", icon: "🦀", desc: "池・川・田んぼ", tip: "水の 中と 外の どちらで くらすかな。",
+    Q: `1|オタマジャクシは 何の 子ども？|カエル|メダカ;ザリガニ;カメ|オタマジャクシは 大きく なると カエルに なる。|💧
+1|アメリカザリガニの 大きな はさみは、何に つかう？|てきと たたかったり 食べものを つかんだり する|およぐ;においを かぐ;歌う|前の 足が 大きな はさみに なって いる。|🦞
+2|オタマジャクシに さいしょに 生える 足は？|後ろ足|前足;4本 いっしょに 生える;生えない|後ろ足、前足の じゅんに 生え、その後 しっぽが なくなる。|🐸
+3|メダカの おすと めすを 見分ける ところは？|せびれと しりびれの 形|目の 数;うろこの 音;口の 色|おすは せびれに 切れこみが あり、しりびれが 大きい。|🐟
+3|ザリガニが 大きく なる とき、する ことは？|からを ぬぐ|まゆを 作る;花を さかせる;しっぽを すてる|かたい からは のびないので、ぬいで 大きく なる。|🦞
+4|カエルは 大人に なると、おもに どこで いきを する？|はいと ひふ|えら だけ;しっぽ;足の うら|オタマジャクシの ときは えら、大人は はいと ひふで いきを する。|🐸
+5|近くの 池で つかまえた ことの ない、よその 国から 来た 生きものを、どう しては いけない？|川や 池に はなす|本で しらべる;しゃしんで 見る;さいごまで かう|よそから 来た 生きものを はなすと、もとから いる 生きものが こまる ことが ある。|⚠️`,
+    sets: [{ a: "水の 中で くらす 生きものは どれ？", A: ["🐟 メダカ", "ヤゴ", "オタマジャクシ", "🦞 ザリガニ"], b: "ふつう 水の 中で くらさないのは どれ？", B: ["🦋 チョウ", "ダンゴムシ", "🐜 アリ", "バッタ"], x: "ヤゴは トンボの、オタマジャクシは カエルの 子ども。" }],
+    seq: [{ t: "カエルが そだつ じゅん番", l: ["たまご", "足の ない オタマジャクシ", "後ろ足が 生える", "前足が 生える", "しっぽが なくなる"] }] });
+
+  R({ id: "g2_omocha", grade: 2, name: "うごく おもちゃの ひみつ", icon: "🚗", desc: "ゴム・風・じしゃく・おもり", tip: "何の 力で うごくのか、考えて みよう。",
+    Q: `1|わゴムを 長く のばすと、車の すすみ方は？|遠くまで すすむ|すすまなく なる;かならず 後ろに すすむ;かわらない|ゴムは のばすほど、元に もどろうと する 力が 大きく なる。|🚗
+1|ほの ついた 車に 強い 風を 当てると？|はやく すすむ|とけて しまう;音だけ 出る;小さく なる|ほが 風を うけて、車を おす。|⛵
+2|じしゃくに つく ものは どれ？|てつの クリップ|わゴム;紙;木の えんぴつ|じしゃくは てつで できた ものを 引きつける。|🧲
+3|糸電話で よく 聞こえるのは、どんな とき？|糸を ぴんと はった とき|糸を たるませた とき;糸を ゆびで つまんだ とき;糸を 切った とき|声の ふるえが 糸を つたわって とどく。つまむと 止まって しまう。|📞
+3|空気でっぽうの 玉を とばす 力は 何？|おしちぢめられた 空気|光;じしゃく;におい|とじこめた 空気を おすと、元に もどろうとして 玉を おす。|💨
+4|おきあがりこぼしが たおれても 立つのは なぜ？|下に おもりが あるから|頭に 風が 当たるから;じしゃくが 空に あるから;かるいから|おもい ところが 下に もどろうと するので、おき上がる。|🎎
+5|《坂=さか》を ころがる 玉を もっと 遠くまで すすめるには？|高い ところから ころがす|ひくい ところから ころがす;《坂=さか》を なくす;やわらかい ぬのを しく|高い ところから ころがすほど、はやさが 出る。|⚽`,
+    sets: [{ a: "のばすと 元に もどろうと する 力で うごく おもちゃは どれ？", A: ["わゴムの ゴムでっぽう", "ゴムまきの プロペラひこうき", "ゴムで はねる 紙の カエル"], b: "風を うけて うごく おもちゃは どれ？", B: ["かざぐるま", "たこ", "ほかけ車"], x: "うごく おもちゃには、かならず 力の もとが ある。" }] });
+
+  R({ id: "g2_tenki", grade: 2, name: "天気と 一日", icon: "⛅", desc: "雲・雨・太ようの うごき", tip: "朝・昼・夕方の 空を 思い出そう。",
+    Q: `1|朝、太ようが 出て くる 方角は？|東|西;北;ま上|太ようは 東から 出て、南の 空を 通って、西に しずむ。|🌅
+1|夕方、太ようが しずむ 方角は？|西|東;南;北|夕やけは、太ようの しずむ 西の 空で よく 見える。|🌇
+2|雨が ふる 前に よく 見られる 空の ようすは？|黒っぽい 雲が ひろがる|雲が 1つも ない;星が よく 見える;青空が ひろがる|あつい 雲は 光を 通しにくいので 下から 黒く 見える。|🌧️
+3|かみなりが 光ってから 音が するのは なぜ？|光の ほうが 音より ずっと はやいから|音の ほうが はやいから;耳が おそいから;雨が 音を 食べるから|光ってから 音までの 時間が みじかいほど、かみなりは 近い。|⚡
+4|かみなりが 近づいて きたら、どう する？|たてものの 中に 入る|大きな 木の 下に 行く;かさを 高く さす;広い グラウンドの まん中に 立つ|高い ものの そばは おちやすくて あぶない。たてものや 車の 中が 《安=あん》心。|⚡
+5|夏の 昼に、もくもくと 高く のびて 夕立ちを ふらせる 雲は？|入道雲|すじ雲;きり;うろこ雲|入道雲は みじかい 時間に 強い 雨を ふらせる ことが ある。|⛈️`,
+    sets: [{ a: "さむい 朝に 見られる ものは どれ？", A: ["しもばしら", "池の こおり", "まどの しも"], b: "あつい 夏に 見られる ものは どれ？", B: ["入道雲", "ゆうだち", "セミの 声"], x: "しもばしらは、土の 中の 水が こおって できる。" }],
+    seq: [{ t: "一日の 太ようの じゅん番", l: ["東から 出る", "南の 空に 高く のぼる", "西に しずむ", "夜に なる"], e: "北の 空に のぼる" }] });
+
+  R({ id: "g2_tane", grade: 2, name: "たねの 大ぼうけん", icon: "🌼", desc: "草花と たねの はこばれ方", tip: "たねの 形を よく 見て みよう。",
+    Q: `1|タンポポの わた毛は 何を する ため？|風に のって たねを とばす ため|虫を つかまえる ため;水を のむ ため;音を 出す ため|わた毛の 下に たねの 入った みが ついて いて、遠くまで とぶ。|🌼
+2|オナモミ（ひっつき虫）の みは どうやって はこばれる？|どうぶつや ふくに くっつく|川で とける;自分で 歩く;風で くだける|とげの 先が まがって いて、毛や ぬのに 引っかかる。|🧥
+2|シロツメクサの 花に ミツバチが あつめに 来る ものは？|みつと 花ふん|小石;しお;すな|みつは はちみつに、花ふんは 子どもの えさに なる。|🐝
+3|ホウセンカの みに さわると どう なる？|はじけて たねが とぶ|赤く 光る;水が 出る;とけて なくなる|じゅくした みは、さわると くるっと まいて たねを とばす。|💥
+4|タンポポの「花びら」に 見える 1まいは、じつは？|1つの 小さな 花|はっぱ;たね;虫の はね|タンポポは 小さな 花が たくさん あつまって、1つの 花に 見える。|🌼
+5|ドングリを 土に うめて わすれて しまい、めを 出させる 手つだいを する どうぶつは？|リス|ライオン;クジラ;ペンギン|リスや 鳥の カケスは、ドングリを うめて たくわえる。|🌰`,
+    sets: [{ a: "風で とぶ たねや みは どれ？", A: ["タンポポ", "モミジ", "ススキ"], b: "ふくや どうぶつに くっつく みは どれ？", B: ["オナモミ", "センダングサ", "ヌスビトハギ"], x: "モミジの みには プロペラの ような 羽が あり、くるくる 回って とぶ。" }],
+    seq: [{ t: "タンポポの うつりかわり", l: ["つぼみ", "黄色い 花", "花が とじる", "わた毛", "わた毛が とぶ"] }] });
+
+  // ===== 3年生 =====
+  // 豆電球の 回路の え：ok = 明かりが つく つなぎ方
+  function circuitSvg(kind) {
+    const L = "#37474f", bat = `<rect x="22" y="62" width="50" height="20" fill="#ffd54f" stroke="${L}" stroke-width="2"/><rect x="72" y="67" width="5" height="10" fill="${L}"/><text x="64" y="77" font-size="13" text-anchor="middle" fill="#333">＋</text><text x="31" y="77" font-size="13" text-anchor="middle" fill="#333">−</text>`;
+    const bulb = `<circle cx="50" cy="20" r="13" fill="#fffde7" stroke="${L}" stroke-width="2"/><path d="M45 22L48 14L52 22L55 14" fill="none" stroke="${L}" stroke-width="1.5"/><rect x="44" y="33" width="12" height="9" fill="#b0bec5" stroke="${L}" stroke-width="1.5"/>`, w = d => `<path d="${d}" fill="none" stroke="#c62828" stroke-width="2.4"/>`;
+    const a = "M44 38H10V72H22", b = "M56 38H90V72H77";
+    const W = { ok: [a, b], ok2: ["M44 38H6V90H14V72H22", "M56 38H94V72H77"], one: [a], gap: [a, "M56 38H90V52", "M90 62V72H77"], same: [a, "M56 38H62V52H15V77H22"], short: [a, "M56 38H90V92H16V80H22"], middle: [a, "M56 38H84V50H48V62"] }[kind];
+    return `<svg width="100" height="96" viewBox="0 0 100 96">${W.map(w).join("")}${bat}${bulb}</svg>`;
+  }
+
+  R({ id: "g3_shokubutsu", grade: 3, name: "植物の 体と 育ち方", icon: "🌻", desc: "子葉・根・くき・葉", tip: "植物の 体は、根・くき・葉から できて いるよ。",
+    Q: `1|植物の 体で、土の 中に のびて いる ところは？|根|葉;花;くき|根は 体を ささえ、水を すい上げる。|🌱
+1|ヒマワリの たねを まいた 後、はじめに 出る 葉を 何と いう？|子葉|本葉;花びら;落ち葉|子葉の 後に 出る 葉とは、形が ちがう。|🌻
+2|植物の 体は、根と 葉と、もう 1つは？|くき|石;羽;うろこ|どの 植物の 体も、根・くき・葉から できて いる。|🌿
+2|ホウセンカの 育ち方で、正しいのは？|葉の 数が ふえ、くきが 太く なる|葉の 数が へって いく;くきが 短く なる;根が なくなる|日が たつと せが 高く なり、葉が ふえ、くきも 太く なる。|🪴
+3|花が さいた 後、ヒマワリは どう なる？|実が できて、やがて かれる|もう 一度 子葉に もどる;木に なる;根だけが のびつづける|1つの たねから たくさんの たねを のこして、一生を 終える。|🌻
+4|葉が たがいちがいに ついて いると、どんな よい ことが ある？|どの 葉にも 日光が 当たりやすい|虫が 見つけやすい;水が こぼれる;花が さかない|上から 見ると、葉が なるべく 重ならないように ついて いる。|☀️
+5|虫めがねで 手に 持った ものを 見る とき、正しい 使い方は？|虫めがねを 目の 近くに 持ち、ものを 動かす|太陽に 向ける;うでを のばして 目から はなす;水に つけて 使う|虫めがねで 太陽を 見ると 目を いためるので、ぜったいに しない。|🔍`,
+    sets: [{ a: "子葉が 2まい 出る 植物は どれ？", A: ["ヒマワリ", "ホウセンカ", "アサガオ", "オクラ"], b: "子葉が 1まいの 植物は どれ？", B: ["トウモロコシ", "イネ", "ネギ"], x: "多くの 草花は 子葉が 2まい。トウモロコシや イネは 1まい。" }],
+    seq: [{ t: "ヒマワリの 育つ 《順=じゅん》番", l: ["たね", "子葉が 出る", "葉が ふえる", "つぼみが つく", "花が さく", "実が できる"] }] });
+
+  R({ id: "g3_konchu", grade: 3, name: "こん虫の 体と 育ち方", icon: "🦋", desc: "頭・むね・はら・6本の 足", tip: "足の 数と、体の 分かれ方を 見よう。",
+    Q: `1|こん虫の 足は 何本？|6本|4本;8本;10本|こん虫の 足は 6本で、みんな むねに ついて いる。|🐜
+1|こん虫の 体は、頭と はらと、もう 1つは？|むね|首;せなか;しっぽ|こん虫の 体は、頭・むね・はらの 3つに 分かれて いる。|🐝
+2|こん虫の 足は、体の どこに ついて いる？|むね|頭;はら;全部の ところ|足も 羽も むねに ついて いる。|🦋
+2|モンシロチョウが たまごを うむのは どこ？|キャベツの 葉|ミカンの 葉;池の 水面;土の 中|生まれた よう虫が すぐに 食べられる ところに うむ。|🦋
+3|モンシロチョウの よう虫が、生まれて すぐに 食べる ものは？|自分の たまごの から|花の みつ;土;ほかの 虫|からを 食べた 後、キャベツの 葉を 食べて 緑色に なる。|🐛
+3|さなぎの 間、チョウは 何を 食べる？|何も 食べない|キャベツの 葉;花の みつ;水だけを たくさん のむ|さなぎの 中では、せい虫の 体が 作られて いる。|🦋
+4|さなぎに ならずに せい虫に なる こん虫は？|トンボ|チョウ;カブトムシ;テントウムシ|トンボや バッタは、よう虫から 直せつ せい虫に なる。|🌾
+5|クモが こん虫では ない 理由は？|足が 8本で、体が 2つに 分かれて いるから|糸を 出すから;羽が ないから;小さいから|アリのように 羽が なくても、足が 6本なら こん虫の なかま。|🕷️`,
+    sets: [{ a: "こん虫は どれ？", A: ["アリ", "トンボ", "カブトムシ", "バッタ", "ハチ"], b: "こん虫では ないのは どれ？", B: ["クモ", "ダンゴムシ", "ムカデ", "ミミズ"], x: "こん虫は、足が 6本で 体が 3つに 分かれて いる。" },
+      { a: "さなぎに なる こん虫は どれ？", A: ["モンシロチョウ", "カブトムシ", "テントウムシ", "アリ"], b: "さなぎに ならない こん虫は どれ？", B: ["トンボ", "バッタ", "カマキリ", "セミ"], x: "さなぎに なる 育ち方と、ならない 育ち方が ある。", lv: 3 }],
+    seq: [{ t: "モンシロチョウの 育つ 《順=じゅん》番", l: ["たまご", "よう虫", "さなぎ", "せい虫"], e: "ヤゴ" }] });
+
+  R({ id: "g3_kage", grade: 3, name: "太陽と かげ", icon: "🌞", desc: "かげの 向き・地面の 温度", tip: "かげは、太陽の 反対がわに できるよ。",
+    Q: `1|かげは、太陽の どちらがわに できる？|反対がわ|同じ がわ;いつも 右がわ;いつも 北がわ|光を さえぎった ものの、太陽と 反対がわに できる。|🌞
+1|太陽を 見る ときに 使う ものは？|しゃ光板（日食グラス）|虫めがね;ふつうの めがね;けんびきょう|太陽を 直せつ 見ると、目を いためる。|🕶️
+2|同じ 時こくに、木と 電柱の かげの 向きは？|同じ 向き|反対の 向き;ばらばら;かげは 1つだけ|太陽は とても 遠いので、かげは みんな 同じ 向きに なる。|🌳
+2|太陽の 動きは、どの 《順=じゅん》？|東→南→西|西→南→東;東→北→西;南→東→北|太陽が 動くと、かげは 西→北→東と 動く。|🧭
+3|朝、太陽が 東に ある とき、かげは どの 方角に できる？|西|東;南;どこにも できない|かげは 太陽の 反対がわ。夕方は 東に できる。|🌅
+3|かげの 長さが いちばん 短いのは、いつごろ？|正午ごろ|朝;夕方;日の出の すぐ 後|太陽が 高いほど、かげは 短い。|🕛
+4|方《位=い》じしんの 色の ついた はりが さす 方角は？|北|南;東;西|文字ばんを 回して、北の 文字を はりの 先に 合わせる。|🧭
+4|晴れた 日の 日なたの 地面の 温度は、朝9時と 正午で どう ちがう？|正午の ほうが 高い|朝の ほうが 高い;かならず 同じ;どちらも 0度|日光が 地面を 温めつづける ため。|🌡️
+5|日かげの 地面が、日なたより しめって いる ことが 多いのは なぜ？|日光が 当たらず、水が かわきにくいから|雨が 日かげにだけ ふるから;土が ないから;風が 強いから|日なたの 地面は 温かく、かわいて いる ことが 多い。|🌳`,
+    sets: [{ a: "日なたの 地面の ようすは どれ？", A: ["さわると 温かい", "よく かわいて いる", "明るい"], b: "日かげの 地面の ようすは どれ？", B: ["さわると つめたい", "少し しめって いる", "うす暗い"], x: "日光が 当たるか 当たらないかで、地面の ようすが かわる。" }] });
+
+  R({ id: "g3_hikarioto", grade: 3, name: "光と 音", icon: "🔦", desc: "かがみ・虫めがね・ふるえ", tip: "光は まっすぐ 進み、音は ふるえて つたわるよ。",
+    Q: `1|かがみで はね返した 日光は、どのように 進む？|まっすぐ|くるくる 回って;ジグザグに;止まって しまう|光は まっすぐ 進み、かがみに 当たると はね返る。|🪞
+1|音が 出て いる たいこの 皮は、どう なって いる？|ふるえて いる|とけて いる;止まって いる;のびつづけて いる|音が 出て いる ものは ふるえて いる。|🥁
+2|かがみ 1まいと 3まいで 日光を 集めると、明るさは？|3まいの ほうが 明るい|1まいの ほうが 明るい;同じ;3まいだと 暗い|光を 重ねるほど、明るく、温かく なる。|☀️
+2|トライアングルを 鳴らして 手で にぎると どう なる？|音が 止まる|音が 大きく なる;ちがう 歌に なる;何も かわらない|ふるえが 止まると、音も 止まる。|🔔
+3|虫めがねで 日光を 集めて、紙を こがすには？|光を いちばん 小さく 集める|光を 大きく 広げる;紙を ぬらす;白い 紙を 日かげに おく|小さく 集めるほど 明るく、《熱=あつ》く なる。大人と いっしょに。|🔍
+3|大きい 音と 小さい 音では、ものの ふるえ方は？|大きい 音の ほうが 大きく ふるえる|小さい 音の ほうが 大きく ふるえる;どちらも ふるえない;同じ|たいこに ビーズを のせると、強く 打つほど 高く はねる。|🥁
+4|糸電話の 糸を 指で つまむと、声が 聞こえなく なるのは なぜ？|糸の ふるえが 止まるから|糸が 短く なるから;糸が 《熱=あつ》く なるから;声が 指に 入って 消えるから|声の ふるえが、糸を つたわって いる。|📞
+5|虫めがねで 集めた 日光を、人の 体や ふくに 当てては いけないのは なぜ？|やけどや 火事に なるから|光が へるから;虫めがねが とけるから;目が よく なりすぎるから|集めた 日光は とても 《熱=あつ》く なる。|⚠️`,
+    sets: [{ a: "光の せいしつは どれ？", A: ["かがみで はね返る", "虫めがねで 集められる", "当たった ところが 明るく なる"], b: "音の せいしつは どれ？", B: ["糸電話の 糸を つたわる", "ものが ふるえると 出る", "ふるえを 止めると 止まる"], x: "光は まっすぐ 進み、音は ものの ふるえで つたわる。" }] });
+
+  R({ id: "g3_jishaku", grade: 3, name: "じしゃくの せいしつ", icon: "🧲", desc: "鉄・N《極=きょく》・S《極=きょく》", tip: "じしゃくに つくのは 鉄で できた ものだよ。",
+    Q: `1|じしゃくに つくのは、何で できた もの？|鉄|紙;ガラス;木|金ぞくでも、アルミニウムや どうは つかない。|🧲
+1|じしゃくで、鉄を いちばん 強く 引きつける ところは？|《極=きょく》（はしの ところ）|真ん中;どこも 同じ;色の さかい目|はしの 強い ところを 《極=きょく》と いい、N《極=きょく》と S《極=きょく》が ある。|🧲
+2|N《極=きょく》と S《極=きょく》を 近づけると どう なる？|引き合う|しりぞけ合う;何も おこらない;色が かわる|ちがう 《極=きょく》どうしは 引き合う。|🧲
+2|N《極=きょく》と N《極=きょく》を 近づけると どう なる？|しりぞけ合う|引き合う;くっついて はなれない;音が 出る|同じ 《極=きょく》どうしは しりぞけ合う。|🧲
+3|じしゃくと 鉄の クリップの 間に 紙を はさむと？|紙ごしでも 引きつける|まったく 引きつけない;紙が こげる;クリップが とける|じしゃくの 力は、間に 紙や プラスチックが あっても はたらく。|📄
+3|水に うかべて 自由に 動く じしゃくの N《極=きょく》は、どの 方角を さす？|北|南;東;西|方《位=い》じしんの はりも じしゃくで できて いる。|🧭
+4|じしゃくに つけて いた 鉄の くぎを はなすと、くぎは どう なって いる ことが ある？|じしゃくに なって いる|木に なって いる;とけて いる;アルミニウムに なって いる|鉄の くぎが ほかの くぎを 引きつける ことが ある。|🔩
+5|地球の 北《極=きょく》の 近くは、大きな じしゃくに たとえると 何《極=きょく》に なる？|S《極=きょく》|N《極=きょく》;どちらでも ない;プラス《極=きょく》|方《位=い》じしんの N《極=きょく》が 北を さすのは、北が S《極=きょく》の はたらきを するから。|🌏`,
+    sets: [{ a: "じしゃくに つくのは どれ？", A: ["鉄の くぎ", "ゼムクリップ（鉄）", "スチールかん", "鉄の はさみの は"], b: "じしゃくに つかないのは どれ？", B: ["アルミかん", "10円玉（どう）", "ガラスの コップ", "ノートの 紙", "わゴム"], x: "アルミニウムと どうは 金ぞくだが、じしゃくには つかない。" }] });
+
+  R({ id: "g3_denki", grade: 3, name: "電気の 通り道", icon: "💡", desc: "回路・金ぞく", tip: "かん電池の ＋《極=きょく》から −《極=きょく》まで、道が つながって いるかな。",
+    Q: `1|豆電球に 明かりが つくのは、電気の 通り道が どう なって いる とき？|わに なって つながって いる|とちゅうで 切れて いる;どう線が 1本だけ;かん電池が ない|わの ように つながった 電気の 通り道を「回路」と いう。|💡
+1|かん電池の 出っぱりの ある ほうは？|＋《極=きょく》|−《極=きょく》;N《極=きょく》;S《極=きょく》|平らな ほうが −《極=きょく》。|🔋
+2|電気の 通り道の ことを 何と いう？|回路|線路;通路;水路|＋《極=きょく》→豆電球→−《極=きょく》と、一つの わに なって いる。|🔄
+3|明かりが つかない とき、たしかめる ことは？|豆電球が ゆるんで いないか|部屋が 明るいか;どう線の 色;つくえの 高さ|ほかに、フィラメントが 切れて いないか、電池が 古く ないかも 見る。|🔧
+3|色の ぬって ある 空きかんに 電気を 通すには？|色を けずって、金ぞくを 出す|水を かける;温める;じしゃくを つける|表面の 色（とりょう）は 電気を 通さない。|🥫
+4|金ぞくの せいしつで、正しいのは？|電気を 通す|みんな じしゃくに つく;みんな 水に うく;みんな 黒い|鉄・どう・アルミニウムは みんな 電気を 通すが、じしゃくに つくのは 鉄。|✨
+5|かん電池の ＋《極=きょく》と −《極=きょく》を どう線だけで つなぐと、なぜ あぶない？|とても 《熱=あつ》く なるから|こおって しまうから;音が 大きいから;じしゃくに なるから|ショート回路と いう。かん電池や どう線が 《熱=あつ》く なり、やけどを する。|⚠️`,
+    sets: [{ a: "電気を 通すのは どれ？", A: ["鉄の くぎ", "アルミはく", "10円玉（どう）", "鉄の スプーン"], b: "電気を 通さないのは どれ？", B: ["わりばし", "ガラスの コップ", "プラスチックの じょうぎ", "消しゴム"], x: "鉄・どう・アルミニウムなどの 金ぞくは、電気を 通す。" }],
+    more: [{ lv: 1, gen: () => { const k = pick(["ok", "ok2"]), ws = shuffle(["one", "gap", "same", "middle"]).slice(0, 3); return picQ("豆電球に 明かりが つくのは どれ？", [[k, circuitSvg(k)], ...ws.map(w => [w, circuitSvg(w)])], "c" + k + ws.join(""), { rule: "circuit", explain: "＋《極=きょく》から 豆電球を 通って −《極=きょく》まで、わに なって いる。" }); } },
+      { lv: 3, gen: () => { const w = pick(["one", "gap", "same", "middle"]), T = { one: "どう線が 1本しか つながって いない", gap: "どう線が とちゅうで 切れて いる", same: "2本とも 同じ 《極=きょく》に つながって いる", middle: "かん電池の 横に つないで いる" }; return nameQ("この 豆電球に 明かりが つかないのは なぜ？", T[w], Object.values(T), "w" + w, { fig: circuitSvg(w), rule: "circuitwhy", explain: "＋《極=きょく》と −《極=きょく》に、どう線を 1本ずつ つなぐ。" }); } }] });
+
+  R({ id: "g3_kaze", grade: 3, name: "風と ゴム・ものの 重さ", icon: "⚖️", desc: "力と 重さを くらべる", tip: "同じに する ことと、かえる ことを 分けて 考えよう。",
+    Q: `1|風の 力で 動く 車を 遠くまで 走らせるには？|強い 風を 当てる|弱い 風を 当てる;風を 止める;車を 重く する|風が 強いほど、ものを 動かす はたらきは 大きい。|💨
+1|ゴムの 力で 動く 車は、ゴムを どう すると 遠くまで 走る？|長く のばす|短く のばす;のばさない;ぬらす|のばす 長さが 長いほど、ものを 動かす はたらきは 大きい。|🚗
+2|ねん土の 形を かえると、重さは？|かわらない|細長く すると 重く なる;平らに すると 軽く なる;丸めると なくなる|形を かえても、ものの 重さは かわらない。|🟤
+3|ねん土を 3つに 分けて 全部 のせると、重さは？|分ける 前と 同じ|分ける 前より 重い;分ける 前より 軽い;3倍に なる|分けても、全部 合わせれば 同じ 重さ。|⚖️
+3|同じ 体せきの 木と 鉄の 重さは？|鉄の ほうが 重い|木の ほうが 重い;かならず 同じ;重さは ない|同じ 体せきでも、ものの しゅるいに よって 重さは ちがう。|🔩
+4|風の 強さを かえて 車の 走る きょりを くらべる とき、同じに して おく ことは？|車と、ほの 大きさ|風の 強さ;走った きょり;どちらが 勝つか|調べたい こと だけを かえて、ほかは 同じに する。|🧪
+5|体重計の 上で、しゃがむと 重さは どう なる？（止まって はかる）|立った ときと 同じ|軽く なる;重く なる;0に なる|しせいを かえても、体の 重さは かわらない。|🧍`,
+    sets: [{ a: "風の 力を 使って いる ものは どれ？", A: ["風力発電の 風車", "ヨット", "たこ", "風りん"], b: "ゴムの 力を 使って いる ものは どれ？", B: ["パチンコ（ゴムで 玉を とばす もの）", "ゴムで とばす もけいひこうき", "かみの 毛を とめる ヘアゴム"], x: "風や ゴムの 力は、ものを 動かしたり 止めたり できる。" }] });
+
+
+  const GRADES = [1, 2, 3, 4, 5, 6].map(g => ({ g, units: UNITS.filter(u => u.grade === g) }));
+
+  // ===== はっけんノートと、けんきゅういんの くらい =====
+  const RANKS = [[0, "🥚", "みならい"], [10, "🐣", "じょしゅ"], [25, "🧤", "けんきゅういん"], [45, "🔍", "ベテラン けんきゅういん"], [70, "🧪", "はかせ"], [100, "🔬", "だいはかせ"], [140, "🚀", "うちゅう はかせ"], [190, "🏅", "めいよ はかせ"], [250, "👑", "でんせつの はかせ"], [320, "🌟", "りかの おうさま"]];
+  const foundIn = u => (store.found[u.id] || []).length;
+  const TOTAL = UNITS.reduce((n, u) => n + u.cards.length, 0);
+  function rankNow() {
+    const n = UNITS.reduce((a, u) => a + foundIn(u), 0); let k = 0;
+    while (k + 1 < RANKS.length && RANKS[k + 1][0] <= Math.min(n, TOTAL)) k++;
+    const nx = RANKS[k + 1], goal = nx ? Math.min(nx[0], TOTAL) : TOTAL;
+    return { n, k, icon: RANKS[k][1], name: RANKS[k][2], goal, left: Math.max(0, goal - n), from: RANKS[k][0] };
+  }
+
+  // ===== 保存 =====
+  function loadStore() {
+    let s;
+    try { s = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { s = {}; }
+    if (typeof s !== "object" || Array.isArray(s) || s.v !== 1) s = { v: 1 };
+    const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+    s.u = obj(s.u); s.best = obj(s.best); s.found = obj(s.found);
+    for (const u of UNITS) if (s.found[u.id]) s.found[u.id] = [...new Set(Array.isArray(s.found[u.id]) ? s.found[u.id] : [])].filter(c => Number.isInteger(c) && c >= 0 && c < u.cards.length);
+    s.unlocked = Math.min(Math.max(1, Number(s.unlocked) || 1), MAX_GRADE);
+    s.grade = Math.min(Math.max(1, Number(s.grade) || 1), s.unlocked);
+    return s;
+  }
+  const store = loadStore();
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 保存できなくても遊べる */ } };
+  let soundOn = store.sound !== false;
+
+  // ===== 効果音 =====
+  let ac = null;
+  function beep(notes) {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+      let t = ac.currentTime;
+      for (const [f, d, type] of notes) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type || "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+        t += d * 0.85;
+      }
+    } catch (e) { /* 音が出せない環境でも続行 */ }
+  }
+  const SFX = {
+    tap: () => beep([[660, .08, "triangle"]]), key: () => beep([[520, .05, "triangle"]]),
+    right: () => beep([[784, .12], [988, .12], [1319, .2]]), wrong: () => beep([[330, .15, "triangle"], [262, .2, "triangle"]]),
+    clear: () => beep([[523, .14], [659, .14], [784, .14], [1047, .3]]), up: () => beep([[523, .1], [784, .1], [1047, .1], [1568, .35]])
+  };
+
+  // ===== むずかしさ（もんだいごとの レベル 1〜5） =====
+  // ちょっきん 5もんの「さいしょの 1かいで せいかい」が 4もん いじょう → レベル+1、1もん いか → −1
+  const unitState = id => (store.u[id] = store.u[id] || { lv: 1, win: [] });
+  function recordResult(unit, firstTry) {
+    const s = unitState(unit.id);
+    s.win.push(firstTry ? 1 : 0);
+    s.miss = firstTry ? 0 : 1;
+    if (s.win.length >= 5) {
+      const ok = s.win.reduce((a, b) => a + b, 0);
+      if (ok >= 4 && s.lv < 5) { s.lv++; s.win = []; return +1; }
+      if (ok <= 1 && s.lv > 1) { s.lv--; s.win = []; return -1; }
+      s.win.shift();
+    }
+    return 0;
+  }
+  const gradeProgress = g => { const us = GRADES[g - 1].units; return us.length ? us.filter(u => unitState(u.id).lv >= 3).length / us.length : 0; };
+  function checkUnlock() {
+    if (store.unlocked < MAX_GRADE && gradeProgress(store.unlocked) >= 0.7) { store.unlocked++; return store.unlocked; }
+    return 0;
+  }
+  // ぼうけん：レベルが ひくい もんだい・さいきん まちがえた もんだいを おおめに
+  function pickUnit(g) {
+    const us = GRADES[g - 1].units;
+    const w = us.map(u => { const s = unitState(u.id); return (6 - s.lv) + (s.miss ? 3 : 0); });
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < us.length; i++) { r -= w[i]; if (r < 0) return us[i]; }
+    return us[us.length - 1];
+  }
+
+  // ===== 画面 =====
+  const $ = id => document.getElementById(id);
+  const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); };
+  const starsHtml = n => [0, 1, 2].map(k => k < n ? "⭐" : '<span class="off">⭐</span>').join("");
+  const starsFor = ok => ok >= 9 ? 3 : ok >= 6 ? 2 : 1;
+  const lvDots = lv => "●".repeat(lv) + "○".repeat(5 - lv);
+  const PRAISE = ["せいかい！", "すごい！", "やったね！", "ばっちり！", "さすが！"];
+  const RETRY = ["おしい！ もういちど。", "だいじょうぶ、ゆっくり かんがえよう。", "もういちど ちょうせん！"];
+
+  function gradeButtons(boxId, onPick, sel) {
+    const box = $(boxId); box.innerHTML = "";
+    for (let g = 1; g <= 6; g++) {
+      const b = document.createElement("button");
+      const has = g <= MAX_GRADE && GRADES[g - 1].units.length, open = has && g <= store.unlocked;
+      b.className = !has || !open ? "lock" : g === sel ? "sel" : "";
+      const sub = !has ? "じゅんびちゅう" : !open ? "🔒" : `${Math.round(gradeProgress(g) * 100)}%`;
+      b.innerHTML = `${g}ねんせい<small>${sub}</small>`;
+      b.setAttribute("aria-pressed", g === sel);
+      b.onclick = () => {
+        SFX.tap();
+        if (!has) { $(boxId === "grades" ? "gradeNote" : "unitGradeName").textContent = "4〜6ねんせいの「かんぜんばん」は じゅんびちゅう だよ。"; return; }
+        if (!open) { $(boxId === "grades" ? "gradeNote" : "unitGradeName").textContent = `${g - 1}ねんせいの もんだいの 7わりを レベル3に すると ひらくよ。`; return; }
+        onPick(g);
+      };
+      box.appendChild(b);
+    }
+  }
+  function renderTitle() {
+    gradeButtons("grades", g => { store.grade = g; save(); renderTitle(); }, store.grade);
+    $("gradeNote").textContent = `${store.grade}ねんせい：もんだい ${GRADES[store.grade - 1].units.length}こ・レベル3いじょう ${Math.round(gradeProgress(store.grade) * 100)}%`;
+    $("btnSound").textContent = soundOn ? "🔊 おと：あり" : "🔈 おと：なし";
+  }
+  function renderUnits() {
+    const g = store.grade;
+    gradeButtons("grades2", gg => { store.grade = gg; save(); renderUnits(); }, g);
+    $("unitGradeName").textContent = `${g}ねんせいの もんだい`;
+    const box = $("unitList"); box.innerHTML = "";
+    GRADES[g - 1].units.forEach(u => {
+      const b = document.createElement("button");
+      b.className = "unit"; b.dataset.id = u.id;
+      b.innerHTML = `<span>${u.name}<small>${u.desc || ""}</small></span><span class="lvdots">レベル${unitState(u.id).lv}<br>${lvDots(unitState(u.id).lv)}</span>`;
+      b.onclick = () => { SFX.tap(); start({ unit: u }); };
+      box.appendChild(b);
+    });
+    show("unitSel");
+  }
+  function renderZukan() {
+    const g = store.grade, r = rankNow(), box = $("zukan"); box.innerHTML = "";
+    gradeButtons("grades3", gg => { store.grade = gg; save(); renderZukan(); }, g);
+    $("zukanCount").textContent = `${r.icon} ${r.n} / ${TOTAL}まい`;
+    GRADES[g - 1].units.forEach(u => {
+      const d = document.createElement("details"); d.className = "nt"; d.dataset.id = u.id;
+      d.innerHTML = `<summary><span>${u.icon} ${u.name}</span><span>${foundIn(u)} / ${u.cards.length}</span></summary>` + u.cards.map((c, k) => isFound(u, k)
+        ? `<div class="card"><span class="e">${c.e}</span><span><b>${c.t}</b><i>${c.v}</i>${c.x ? "<br>" + c.x : ""}</span></div>`
+        : `<div class="card lock"><span class="e">❔</span><span>？？？（まだ はっけんして いないよ）</span></div>`).join("");
+      box.appendChild(d);
+    });
+    show("zukanScr");
+  }
+  function renderTrack() {
+    const r = rankNow();
+    $("artPic").textContent = r.icon;
+    $("artName").textContent = r.left ? `${r.name}・つぎの くらいまで あと ${r.left}まい` : `${r.name}・ぜんぶ はっけん！`;
+    $("artBar").style.width = (r.goal > r.from ? (r.n - r.from) / (r.goal - r.from) * 100 : 100) + "%";
+    $("fuelLeft").textContent = `📒 ${r.n}まい`;
+  }
+
+  // ===== ゲーム =====
+  let st = null, timer = 0;
+  function start(opt) {
+    clearTimeout(timer);
+    st = { opt, grade: opt.unit ? opt.unit.grade : store.grade, i: 0, ok: 0, gained: 0, streak: 0, events: [], q: null, unit: null };
+    used.clear(); show("game"); renderTrack(); nextQuestion();
+  }
+  function nextQuestion() {
+    const unit = st.opt.unit || pickUnit(st.grade);
+    const lv = Math.min(5, unitState(unit.id).lv + (st.streak >= 3 ? 1 : 0));
+    const q = unit.gen(lv);
+    if (q.item) used.add(q.item);
+    st.q = q; st.unit = unit; st.lv = lv; st.missed = false; st.tries = 0; st.locked = false;
+    st.input = { a: "" };
+    $("qno").textContent = `もんだい ${st.i + 1}/${ROUND}`;
+    $("score").textContent = `⭐ ${st.ok}`;
+    $("unitInfo").textContent = `${unit.grade}ねん・${unit.name.replace(/<rt>.*?<\/rt>|<[^>]+>/g, "")}・レベル${lv}`;
+    $("msg").textContent = ""; $("msg").className = "";
+    renderQuestion();
+  }
+  function ansLine() {
+    const a = st.q.ans, inp = st.input;
+    return `${a.pre || ""}<span class="ansbox cur">${inp.a || "&nbsp;"}</span>${a.suf || ""}`;
+  }
+  function renderQuestion() {
+    const q = st.q, area = $("answerArea");
+    let html = q.text;
+    const line = q.ans.t !== "choice" ? `<div class="ansline" id="ansLine">${ansLine()}</div>` : "";
+    // 図が ある ときは 図と こたえの らんを よこに ならべて、ボタンが 画面に おさまる ように する
+    if (q.fig) html += line ? `<div class="figrow"><div class="fig">${q.fig}</div>${line}</div>` : `<div class="fig">${q.fig}</div>`;
+    else html += line;
+    $("question").innerHTML = html;
+    // 長い 文しょう題（4〜6年の 特殊算など）は 字を 小さくして、ボタンを 画面に おさめる
+    $("question").classList.toggle("long", q.text.replace(/<rt>.*?<\/rt>|<[^>]+>/g, "").length > 58);
+    area.innerHTML = "";
+    if (q.ans.t === "choice") {
+      const box = document.createElement("div"); box.className = "choices";
+      q.ans.opts.forEach((v, k) => {
+        const b = document.createElement("button");
+        const pic = q.ans.show && q.ans.show[v];
+        b.className = "choice" + (pic ? " pic" : String(v).replace(/<rt>.*?<\/rt>|<[^>]+>/g, "").length > 4 ? " txt" + (String(v).replace(/<rt>.*?<\/rt>|<[^>]+>/g, "").length > 9 ? " l" : "") : ""); b.innerHTML = `<span class="k">${k + 1}</span>${pic || v}`;
+        b.dataset.v = String(v);
+        b.onclick = () => choose(v, b);
+        box.appendChild(b);
+      });
+      area.appendChild(box);
+      return;
+    }
+    // 4れつ × 4だん（小さい スマホでも スクロール なしで おせる）。右の れつに けす・とくべつキー・こたえる
+    const pad = document.createElement("div"); pad.className = "keypad";
+    const place = (k, area) => { const b = keyBtn(k); b.style.gridArea = area; pad.appendChild(b); };
+    ["7", "8", "9", "4", "5", "6", "1", "2", "3"].forEach((k, i) => place(k, `${Math.floor(i / 3) + 1} / ${i % 3 + 1}`));
+    place("0", "4 / 1 / 5 / 4");
+    place("けす", "1 / 4");
+    place("こたえる", "2 / 4 / 5 / 5");
+    area.appendChild(pad);
+  }
+  function keyBtn(k) {
+    const b = document.createElement("button");
+    b.className = "key" + (k === "こたえる" ? " ok" : /\D/.test(k) ? " sm" : "");
+    b.innerHTML = k;
+    b.dataset.k = k;
+    b.onclick = () => padKey(k);
+    return b;
+  }
+  function padKey(k) {
+    if (st.locked) return;
+    const inp = st.input;
+    if (k === "けす") { inp.a = inp.a.slice(0, -1); SFX.key(); }
+    else if (k === "こたえる") {
+      if (!inp.a) return;
+      if (Number(inp.a) === st.q.ans.v) { correct(); return; }
+      inp.a = ""; wrong();
+    } else { if (inp.a.length >= 4) return; inp.a = (inp.a === "0" ? "" : inp.a) + k; SFX.key(); }
+    const line = $("ansLine"); if (line) line.innerHTML = ansLine();
+  }
+  const ansText = a => a.show ? `${a.opts.indexOf(a.v) + 1}ばん` : `${a.pre || ""}${a.v}${a.suf || ""}`;
+  function choose(v, b) {
+    if (st.locked || b.disabled) return;
+    if (String(v) === String(st.q.ans.v)) { b.classList.add("right"); correct(); }
+    else { b.classList.add("wrong"); b.disabled = true; wrong(); }
+  }
+  function correct() {
+    st.locked = true;
+    const first = !st.missed;
+    if (first) { st.ok++; st.streak++; } else st.streak = 0;
+    const ch = recordResult(st.unit, first);
+    if (ch > 0) st.events.push({ up: true, text: `⬆ ${st.unit.name.replace(/<rt>.*?<\/rt>|<[^>]+>/g, "")} が レベル${unitState(st.unit.id).lv}に！` });
+    const c = st.q.item ? st.q.item.c : -1, before = rankNow().k, fresh = first && c >= 0 && !isFound(st.unit, c);
+    if (fresh) { (store.found[st.unit.id] = store.found[st.unit.id] || []).push(c); st.gained++; }
+    const r = rankNow(), up = r.k > before;
+    if (up) st.events.unshift({ up: true, text: `${r.icon} 「${r.name}」に なったよ！` });
+    save();
+    $("score").textContent = `⭐ ${st.ok}`;
+    renderTrack();
+    $("msg").textContent = up ? `${r.icon} 「${r.name}」に なったよ！` : PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    $("msg").className = "good";
+    const a = st.q.ans;
+    if (a.t !== "choice") $("ansLine").innerHTML = `<span class="ansbox">${ansText(a)}</span>`;
+    // かいせつを じぶんの はやさで よめるように、つぎへは ボタンで すすむ
+    $("answerArea").innerHTML = `<div class="panel ansp"><div class="a">⭕ ${a.show ? a.show[a.v] : ansText(a)}</div>${st.q.explain ? `<p>${st.q.explain}</p>` : ""}${fresh ? '<div class="new">📒 はっけんノートに 1まい ふえた！</div>' : ""}<button class="big" id="btnNext">つぎへ ▶</button></div>`;
+    $("btnNext").onclick = goNext;
+    st.at = Date.now();
+    up ? SFX.up() : SFX.right();
+  }
+  function goNext() {
+    if (!st || !st.locked || Date.now() - st.at < 350) return;   // こたえの 2どおしで とばさない
+    SFX.tap(); st.i++; st.i >= ROUND ? finish() : nextQuestion();
+  }
+  function wrong() {
+    st.missed = true; st.tries++; st.streak = 0;
+    if (st.tries >= 2) $("msg").innerHTML = `ヒント：こたえは <b>${ansText(st.q.ans)}</b> だよ。`;
+    else $("msg").innerHTML = st.q.tip || st.unit.tip ? `おしい！ ${st.q.tip || st.unit.tip}` : pick(RETRY);
+    $("msg").className = "bad";
+    SFX.wrong();
+  }
+  function finish() {
+    const s = starsFor(st.ok);
+    const key = st.opt.unit ? st.opt.unit.id : `adv_g${st.grade}`;
+    if (s > (store.best[key] || 0)) store.best[key] = s;
+    const ug = checkUnlock();
+    if (ug) st.events.push({ up: true, text: `🔓 ${ug}ねんせいの もんだいが ひらいたよ！` });
+    else if (EDITION === "free" && store.unlocked === MAX_GRADE && gradeProgress(MAX_GRADE) >= 0.7) st.events.push({ text: "🏆 3ねんせいまで クリア！ 4〜6ねんせいの「かんぜんばん」は じゅんびちゅう だよ。" });
+    save();
+    $("resStars").innerHTML = starsHtml(s);
+    $("resText").textContent = `${ROUND}もん ちゅう ${st.ok}もん、さいしょで せいかい！`;
+    const r = rankNow();
+    $("resFuel").textContent = `📒 あたらしい はっけん +${st.gained}　` + (r.left ? `つぎの くらいまで あと ${r.left}まい` : "ぜんぶ はっけんしたよ！");
+    $("resEvents").innerHTML = st.events.map(e => `<div class="event${e.up ? " up" : ""}">${e.text}</div>`).join("");
+    $("resSay").textContent = s === 3 ? "すごい！ つぎは もっと むずかしい もんだいが でるかも。ちょうせんしよう！"
+      : s === 2 ? "よく がんばったね！ つづけると どんどん レベルが あがるよ。"
+      : "さいごまで できたね！ ヒントを みながら、ゆっくり やってみよう。";
+    show("result"); SFX.clear();
+  }
+  function toTitle() { clearTimeout(timer); renderTitle(); show("title"); }
+
+  // ===== ボタン =====
+  $("btnAdv").onclick = () => { SFX.tap(); start({}); };
+  $("btnUnits").onclick = () => { SFX.tap(); renderUnits(); };
+  $("btnUnitsBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnHow").onclick = () => { SFX.tap(); show("how"); };
+  $("btnHowBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnUnlockAll").onclick = () => { SFX.tap(); store.unlocked = MAX_GRADE; save(); $("btnUnlockAll").textContent = `🔓 ${MAX_GRADE}ねんせいまで ひらいたよ`; };
+  $("btnSound").onclick = () => { soundOn = !soundOn; store.sound = soundOn; save(); renderTitle(); SFX.tap(); };
+  $("btnZukan").onclick = () => { SFX.tap(); renderZukan(); };
+  $("btnZukanBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnQuit").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnAgain").onclick = () => { SFX.tap(); start(st.opt); };
+  $("btnTop").onclick = () => { SFX.tap(); toTitle(); };
+  document.addEventListener("keydown", e => {
+    const on = document.querySelector(".screen.on").id;
+    if (e.key === "Escape") { if (on !== "title") toTitle(); return; }
+    if (on === "game" && st && st.locked && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goNext(); return; }
+    if (on !== "game" || !st || st.locked) return;
+    if (st.q.ans.t === "choice") {
+      const n = Number(e.key), btns = document.querySelectorAll(".choice");
+      if (n >= 1 && n <= btns.length) { e.preventDefault(); btns[n - 1].click(); }
+      return;
+    }
+    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); padKey(e.key); }
+    else if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); padKey("けす"); }
+    else if (e.key === "Enter") { e.preventDefault(); padKey("こたえる"); }
+  });
+
+  renderTitle();
+  // 動作確認用（ゲームの進行には使わない）
+  window.RK = { EDITION, MAX_GRADE, UNITS, GRADES, RANKS, TOTAL, rankNow, recordResult, unitState, gradeProgress, get state() { return st; }, store,
+    debugShow(q, unit) { if (!st) start({ unit }); show("game"); st.unit = unit || st.unit; st.q = q; st.missed = false; st.tries = 0; st.locked = false; st.input = { a: "" }; $("msg").textContent = ""; renderQuestion(); } };
+})();
+</script>
+</body>
+</html>

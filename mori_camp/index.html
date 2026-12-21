@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>もりの キャンプ ずかん</title>
+<!--
+  もりの キャンプ ずかん（family-games 学習アプリ・ブッシュクラフト）
+  - 単一HTML・外部リソース不使用。保存は localStorage（STORE_KEY）のみ
+  - build.py が この core.html に days/nyumon.js（入門）・days/joukyu.js（上級）を うめこむ。無料版は 入門だけ（上級の データは はいらない）
+  - データの検査は src/check_data.py（数・形・ふりがな・こたえの重なり）
+-->
+<style>
+  :root{--main:#3f7d3a;--main-d:#285526;--sun:#ffb300;--ink:#33302a;--card:#fffdf5;--good:#2e7d32;--bad:#d84315}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(#e3f2d9,#fff3dd);display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
+  #app{width:100%;max-width:480px;padding:10px 12px 24px;display:flex;flex-direction:column}
+  .screen{display:none;flex-direction:column;gap:10px}
+  .screen.on{display:flex}
+  h1{margin:8px 0 0;text-align:center;font-size:29px;line-height:1.3;color:var(--main-d);text-shadow:2px 2px 0 #fff;word-break:keep-all}
+  h2{margin:4px 0 0;text-align:center;font-size:23px;color:var(--main-d)}
+  .sub{text-align:center;font-size:15px;margin:0}
+  .panel{background:var(--card);border-radius:18px;padding:12px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .bubble{display:flex;gap:10px;align-items:center}
+  .who{font-size:44px;line-height:1;flex:none}
+  .say{background:#fff;border:3px solid var(--main);border-radius:16px;padding:10px 12px;font-size:16px;line-height:1.6;flex:1}
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:4px solid #42a5f5;outline-offset:2px}
+  .big{display:block;width:100%;min-height:56px;border-radius:18px;font-size:21px;font-weight:bold;background:var(--sun);box-shadow:0 5px 0 #c68400;padding:10px}
+  .big:active{transform:translateY(4px);box-shadow:0 1px 0 #c68400}
+  .ghost{background:#fff;box-shadow:0 5px 0 #b0bec5}
+  .ghost:active{box-shadow:0 1px 0 #b0bec5}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .topbar{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:16px;gap:6px}
+  .topbar button{background:#fff;border-radius:12px;padding:8px 12px;min-height:44px;font-size:15px;box-shadow:0 3px 0 #b0bec5}
+  .courses{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .courses button{min-height:64px;border-radius:16px;background:#fff;box-shadow:0 4px 0 #b0bec5;font-size:18px;font-weight:bold;line-height:1.3;padding:4px}
+  .courses button small{display:block;font-size:12px;font-weight:normal}
+  .courses button.sel{background:var(--main);color:#fff;box-shadow:0 4px 0 var(--main-d)}
+  .courses button.lock{background:#eceff1;color:#90a4ae;box-shadow:0 4px 0 #cfd8dc}
+  .note{font-size:14px;line-height:1.6;color:#5d5a4f;text-align:center;margin:0}
+  .days{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+  .days button{min-height:62px;border-radius:14px;background:#fff;box-shadow:0 4px 0 var(--main);font-size:13px;font-weight:bold;line-height:1.25;padding:3px}
+  .days button .de{display:block;font-size:22px}
+  .days button.done{background:#e8f5e0}
+  .days button.lock{background:#eceff1;color:#90a4ae;box-shadow:0 4px 0 #cfd8dc}
+  .safety{background:#fff3e0;border:2px solid #ff9800;border-radius:12px;padding:5px 10px;font-size:14px;font-weight:bold;color:#bf360c;text-align:center;line-height:1.5}
+  .board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:6px;border-radius:14px;background:#5d4037}
+  .board .tm{grid-column:span 2;text-align:center;font-size:11px;font-weight:bold;color:#fff;border-radius:6px;padding:1px 0}
+  .board .sq{position:relative;aspect-ratio:1;border-radius:8px;background:#a1887f;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1}
+  .board .sq.past{opacity:.45}
+  .board .sq.now{background:var(--sun);box-shadow:0 0 0 3px #fff;opacity:1}
+  .board .sq .me{position:absolute;top:-9px;right:-5px;font-size:16px}
+  .question{text-align:center;font-weight:bold;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+  .question .e{font-size:42px;line-height:1.1}
+  .question .f{font-size:18px;line-height:1.7}
+  .question .ask{font-size:16px;line-height:1.55}
+  .question .tag{font-size:13px;color:#6d4c41;font-weight:normal}
+  .question .story{font-size:16px;line-height:1.65;font-weight:normal;text-align:left}
+  .dice{font-size:64px;line-height:1;text-align:center;min-height:70px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .choice{position:relative;min-height:60px;border-radius:16px;font-size:17px;font-weight:bold;background:#fff;box-shadow:0 5px 0 var(--main-d);padding:8px;line-height:1.45}
+  .choice:active{transform:translateY(4px);box-shadow:0 1px 0 var(--main-d)}
+  .choice.right{background:#c8f7c5}.choice.wrong{background:#ffd6cf;animation:shake .35s}
+  .choice:disabled{opacity:.55}.choice.right:disabled{opacity:1}
+  .choices.long .choice{font-size:15px}
+  .choice .k,.card .k{display:none;position:absolute;left:8px;top:6px;font-size:12px;color:#90a4ae;font-weight:normal;font-family:system-ui,sans-serif}
+  @media (hover:hover) and (pointer:fine){.choice .k,.card .k{display:block}}
+  .cards{display:flex;flex-direction:column;gap:8px}
+  .card{position:relative;display:flex;align-items:center;gap:10px;min-height:54px;border-radius:16px;background:#fff;box-shadow:0 5px 0 var(--main-d);padding:6px 10px 6px 20px;font-size:16px;font-weight:bold;text-align:left;line-height:1.4}
+  .card .num{margin-left:auto;width:32px;height:32px;border-radius:50%;background:#eceff1;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+  .card.picked{background:#fff3c4}.card.picked .num{background:var(--main);color:#fff}
+  .card.wrong{animation:shake .35s;background:#ffd6cf}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #msg{text-align:left;font-size:15px;font-weight:bold;min-height:22px;margin:0;line-height:1.6}
+  #msg:not(:empty){background:#fff;border-radius:12px;padding:8px 10px}
+  #msg.good{color:var(--good)}#msg.bad{color:var(--bad)}
+  #msg .mame{display:block;color:#455a64;font-weight:normal;font-size:14px}
+  .question,.choice,.card,#msg,.say,.sub,.note,#resText,.event,ol,.zk p,.safety,.wrongs{word-break:keep-all;overflow-wrap:anywhere}
+  ruby rt{font-size:.55em;font-weight:normal}
+  .event{text-align:center;background:var(--main-d);color:#fff;border-radius:16px;padding:8px;font-size:17px;font-weight:bold}
+  .event.up{background:#e65100}
+  .stars{text-align:center;font-size:54px;letter-spacing:6px}.stars .off{filter:grayscale(1);opacity:.3}
+  .center{text-align:center}
+  .wrongs{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:14px;line-height:1.5}
+  .wrongs div{background:#fff;border-radius:12px;padding:6px 10px}
+  .zukan{display:flex;flex-direction:column;gap:10px}
+  .zk{background:#fff;border-radius:16px;padding:10px}
+  .zk .hd{display:flex;gap:10px;align-items:center}
+  .zk .pic{flex:none;width:44px;text-align:center;font-size:32px}
+  .zk b{font-size:17px}.zk p{margin:4px 0 0;font-size:14px;line-height:1.55}
+  .zk .item{border-top:1px dashed #c5d6bd;margin-top:6px;padding-top:6px}
+  .zk.lock{background:#eceff1;color:#78909c}.zk.lock .pic{filter:grayscale(1) opacity(.35)}
+  ol{margin:0;padding-left:1.3em;line-height:1.8;font-size:16px}
+  @media (max-width:370px){.question .f{font-size:17px}.choice{font-size:16px}.choices.long .choice{font-size:14px}.card{font-size:15px}.board .sq{font-size:15px}}
+  @media (max-height:700px){.question{min-height:80px}.question .e{font-size:34px}.card{min-height:50px}.choice{min-height:54px}.dice{font-size:52px;min-height:58px}}
+  @media (prefers-reduced-motion:reduce){.choice.wrong,.card.wrong{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="title" class="screen on">
+    <h1>🏕️ もりの キャンプ ずかん</h1>
+    <div class="panel bubble"><div class="who">🦊</div><div class="say">森で 1日ずつ すごして、キャンプの わざを おぼえよう！ さいころで すすんで、クイズに こたえて、よるは キャンプの しごとだよ。</div></div>
+    <div class="courses" id="courses"></div>
+    <p class="note" id="courseNote"></p>
+    <button class="big" id="btnGo">▶ つづきの 日へ</button>
+    <button class="big ghost" id="btnDays" style="font-size:19px">📅 日を えらぶ</button>
+    <button class="big ghost" id="btnZukan" style="font-size:19px">📗 キャンプ ずかん</button>
+    <div class="row">
+      <button class="big ghost" id="btnHow" style="font-size:18px">❓ あそびかた</button>
+      <button class="big ghost" id="btnSound" style="font-size:18px">🔊 おと：あり</button>
+    </div>
+    <p class="safety">⚠️ ナイフと 火は かならず 大人と いっしょに</p>
+  </section>
+
+  <section id="how" class="screen">
+    <h1 style="font-size:26px">❓ あそびかた</h1>
+    <div class="panel"><ol>
+      <li>1日は「あさ → ひる → ゆう → よる」の すごろく。🎲 さいころ（1〜3）で すすむよ。</li>
+      <li>❓の マスは クイズ。🍀の マスは もう 1マス すすめるよ。</li>
+      <li>さいごの ⛺ マスで、その 日の キャンプの しごと（どうぐ えらび → てじゅん ならべ → あんぜん クイズ）を するよ。</li>
+      <li>さいしょの 1かいで せいかいが つづくと、クイズが むずかしく なるよ。</li>
+      <li>1日 おわると、つぎの 日が ひらいて、わざと どうぐが「ずかん」に のるよ。</li>
+      <li>パソコンでは すうじキーで えらび、Enter で さいころ・つぎへ。</li>
+    </ol></div>
+    <div class="panel">
+      <p class="note" style="text-align:left">おうちの かたへ：小学生から大人まで遊べる、キャンプと野外活動の知識のゲームです。ナイフ・火・たき火の場面では毎回「大人と一緒に」を表示しています。実際に行うときは必ず大人が付き添ってください。水の煮沸時間・雷・熱中症・クマなどの内容は、公的機関の資料（CDC・気象庁・環境省・厚生労働省・消防など）で確かめて書いています。入門（30日）は無料版、上級（30日）を加えた完全版は準備中です。進み具合はこのブラウザの中だけに保存され、外には送られません。</p>
+      <button class="big ghost" id="btnUnlockAll" style="font-size:16px;margin-top:8px">🔓 すべての 日を ひらく</button>
+    </div>
+    <button class="big" id="btnHowBack">わかった！</button>
+  </section>
+
+  <section id="daySel" class="screen">
+    <div class="topbar"><button id="btnDaysBack">◀ もどる</button><span id="dayCourseName"></span><span></span></div>
+    <div class="courses" id="courses2"></div>
+    <p class="note" id="dayNote"></p>
+    <div class="days" id="dayList"></div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="topbar"><button id="btnQuit">◀ もどる</button><span id="dayName"></span><span id="score"></span></div>
+    <div class="board" id="board"></div>
+    <p class="safety" id="banner" hidden>⚠️ ナイフと 火は かならず 大人と いっしょに</p>
+    <div class="panel question" id="question"></div>
+    <div id="answerArea"></div>
+    <p id="msg" aria-live="polite"></p>
+  </section>
+
+  <section id="result" class="screen">
+    <h1 style="font-size:27px" id="resTitle"></h1>
+    <div class="panel">
+      <div class="stars" id="resStars"></div>
+      <p class="center" id="resText" style="font-size:18px;margin:4px 0"></p>
+      <div id="resWrong"></div>
+    </div>
+    <div id="resEvents" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="panel bubble"><div class="who">🦊</div><div class="say" id="resSay"></div></div>
+    <button class="big" id="btnNext">▶ つぎの 日へ</button>
+    <div class="row">
+      <button class="big ghost" id="btnAgain" style="font-size:18px">🔁 もういちど</button>
+      <button class="big ghost" id="btnTop" style="font-size:18px">🏠 タイトル</button>
+    </div>
+  </section>
+
+  <section id="zukanScr" class="screen">
+    <div class="topbar"><button id="btnZukanBack">◀ もどる</button><span id="zukanCount"></span><span></span></div>
+    <h2>📗 キャンプ ずかん</h2>
+    <p class="note">おわった 日の わざと どうぐが のるよ</p>
+    <div class="zukan" id="zukan"></div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const EDITION = "free";
+  const STORE_KEY = "mori_camp_v1";
+
+  // ===== どうぐ =====
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // ふりがな：《漢字=かんじ》
+  const mk = s => String(s).replace(/《([^=《》]+)=([^《》]+)》/g, "<ruby>$1<rt>$2</rt></ruby>");
+  const plain = s => String(s).replace(/《([^=《》]+)=[^《》]+》/g, "$1");
+
+  // ===== ぶんや =====
+  const CATS = [
+    { id: "hi", name: "火", e: "🔥", adult: true },
+    { id: "naifu", name: "ナイフ", e: "🔪", adult: true },
+    { id: "ropu", name: "ロープ", e: "🪢" },
+    { id: "neru", name: "ねどこ・ふく", e: "⛺" },
+    { id: "mizu", name: "水", e: "💧" },
+    { id: "shoku", name: "たべもの", e: "🍙" },
+    { id: "tenki", name: "天気", e: "⛅" },
+    { id: "teate", name: "手あて", e: "🩹" },
+    { id: "ikimono", name: "いきもの", e: "🐻" },
+    { id: "michi", name: "みち", e: "🧭" },
+    { id: "manaa", name: "マナー", e: "🌱" }
+  ];
+  const CAT = new Map(CATS.map(c => [c.id, c]));
+  const COURSES = [
+    { id: "nyumon", name: "入門", yomi: "にゅうもん" },
+    { id: "joukyu", name: "上級", yomi: "じょうきゅう" }
+  ];
+  const courseName = c => `<ruby>${c.name}<rt>${c.yomi}</rt></ruby>`;
+  const TIMES = { あさ: "🌅", ひる: "☀️", ゆう: "🌇", よる: "🌙" };
+
+  // ===== データ（days/*.js が D() と Z() を よぶ） =====
+  // D: 1行 1日：ぶんや|じかん|わざの なまえ|えもじ|おはなし（さいごに とい）|どうぐ（正;ご;ご;ご）|てじゅん（a>b>c）|あんぜん（とい;正;ご;ご;ご）|まめちしき
+  // Z: 1行 1もん：ぶんや|むずかしさ1〜3|とい|正|ご|ご|ご|かいせつ
+  const DAYS = [], QZ = [];
+  function D(course, txt) {
+    let n = 0;
+    txt.trim().split("\n").forEach(line => {
+      if (!line.trim()) return;
+      const [cat, time, title, emo, story, s1, s2, s3, mame] = line.trim().split("|");
+      const tools = s1.split(";"), steps = s2.split(">"), safe = s3.split(";");
+      n++;
+      DAYS.push({ id: `${course}_${n}`, course, no: n, cat, time, title, emo, story, tool: tools[0], tools, steps, safeQ: safe[0], safe: safe.slice(1), mame });
+    });
+  }
+  function Z(course, txt) {
+    let n = 0;
+    txt.trim().split("\n").forEach(line => {
+      if (!line.trim()) return;
+      const [cat, star, q, a, w1, w2, w3, exp] = line.trim().split("|");
+      QZ.push({ id: `${course}_q${n++}`, course, cat, star: Number(star), q, a, w: [w1, w2, w3], exp });
+    });
+  }
+  // 入門（無料版）：30日・クイズ 80もん。ふりがな無しの漢字は 1年で ならう字だけ。ほかは《漢字=かな》
+D("nyumon", `
+manaa|あさ|でかける まえの じゅんび|📝|きょうから 森の キャンプ。でかける まえに、いえの 人に つたえて おく ことは？|いく ばしょと かえる 日;すきな たべもの;きのうの ゆめ;とくに なにも いわない|天気よほうを 見る>天気に あわせて もちものを きめる>いえの 人に よていを つたえて しゅっぱつ|山や 森の 天気は どう かわる？;かわりやすい;いつも はれ;よるだけ かわる;ずっと おなじ|山の 天気は かわりやすい。はれの 日も 雨ぐ（レインウェア）を もって いこう。
+neru|あさ|テントの ばしょえらび|⛺|テントを はる ばしょを えらぼう。どこが いい？|たいらで 水はけの よい ところ;川の すぐ そば;かれた 大木の 下;くぼんだ ひくい ところ|小石や えだを どける>テントを ひろげる>ペグで とめる|川の すぐ そばが あぶない わけは？;雨で 水が きゅうに ふえる;虫が いない;おとが しずか;見はらしが よい|じょうりゅうで 雨が ふると、ここが はれて いても 川の 水が ふえる ことが ある。
+ropu|ひる|ペグと はりづな|🏕️|タープの はりづなを ペグで とめる。ペグは どう うつ？|あたまを タープと はんたいに たおす;あたまを タープの ほうへ たおす;じめんに ねかせて おく;うたずに おく|ペグを ななめに じめんへ さす>ハンマーで うちこむ>はりづなを かける>ロープを ぴんと はる|よるに はりづなで つまずかない くふうは？;目立つ いろの ものを つける;くらい いろの ロープに する;ペグを すこしだけ うつ;ライトを けして あるく|はりづなは よる 見えにくい。ひかる ロープや 目じるしを つけると つまずきにくい。
+hi|ひる|火が もえる 3つの もの|🔥|火が もえるには「もえる もの」「ねつ」と もう 1つ いる。なに？|くうき（さんそ）;すな;水;かげ|ひぐち（よく もえる ほそい もの）>たきつけ（ほそい えだ）>まき（ふとい 木）|水を かけると 火が きえるのは、どれが なくなる から？;ねつ;くうき;もえる もの;けむり|もえる もの・くうき・ねつの どれか 1つが なくなると、火は きえる。
+hi|ゆう|ひぐち あつめ|🍂|火の はじめに つかう「ひぐち」を あつめる。どれが よい？|かわいた すぎの かれは;しめった おちば;みどりの なまの は;ぬれた こけ|かれた ほそい ものを あつめる>ほぐして ふんわり まるめる>たきつけの そばに おく|ひぐちを ひろう まえに たしかめる ことは？;ひろって よい ばしょか どうか;ぜんぶ もちかえれるか;生きた 木を おれるか;だれも 見て いないか|しらかばの 木の かわは あぶらを ふくみ、すこし しめって いても もえやすい。
+hi|ゆう|たき火だいで たき火|🔥|キャンプ《場=じょう》で たき火を する。なにを つかう？|たき火だい;かみの はこ;テントの 入り口;かれ草の 上|まわりに もえる ものが ないか 見る>水の バケツを よういする>たき火だいに ひぐちと たきつけを くむ>大人が 火を つける|たき火の あいだ、だいじな ことは？;火の そばを はなれない;テントの そばで たく;かぜの つよい 日に たく;火を どんどん 大きく する|じかび（じめんで じかに たく 火）が きんしの キャンプ《場=じょう》が おおい。
+hi|よる|たき火の あとしまつ|🪣|たき火を おわりに する。なにを つかう？|水の バケツ;かぜを おくる うちわ;あたらしい まき;しんぶんし|まきを たさずに もやしきる>水を かけて けす>かきまぜて また 水を かける>手を かざして あつく ないか たしかめる|けした あと、すぐ はなれて いい？;のこり火が ないか たしかめてから;けむりが 出て いても よい;すぐ はなれて よい;すなを かけて おけば よい|火が きえたか たしかめずに はなれて、のこり火から かじに なった れいが ある。
+naifu|あさ|ナイフの つかいかた|🔪|えだを けずる。ナイフは どう うごかす？|からだの そとがわへ むけて けずる;じぶんの ほうへ ひいて けずる;ふりまわして けずる;あるきながら けずる|まわりに 人が いないか 見る>すわって こしを おちつける>からだの そとへ むけて けずる>おわったら さやに しまう|ナイフを 人に わたす ときは？;もち手の ほうを あいてに むける;はを あいてに むける;なげて わたす;ひらいた まま ポケットへ|うでを のばして ナイフが とどく はんいに、人を 入れない。
+naifu|ひる|フェザースティック|🪶|まきを うすく けずって、はねの ような「フェザースティック」を つくる。どれを けずる？|かわいた まき;ぬれた 木;みどりの えだ;小石|まきを じめんに 立てて もつ>上から 下へ うすく けずる>けずった くずを ねもとに のこす>いくつも つくる|フェザースティックは なにに つかう？;火を つけやすく する;テントを とめる;水を はこぶ;さかなを つる|うすく ほそい けずりくずほど、火が つきやすい。
+ropu|ひる|木に ロープを むすぶ|🪢|タープの ロープを 木に むすびたい。どの むすびかた？|ふたむすび（ひとむすびを 2かい）;ちょうちょむすび;かたむすびを 5かい;むすばずに おく|ロープを 木に まわす>はしで ひとむすびする>もう いちど ひとむすびする>ぎゅっと しめる|ロープで 木を きずつけない くふうは？;ぬのを まいてから むすぶ;ぎゅうぎゅうに しめる;木に くぎを うつ;木の かわを はぐ|ふたむすびは かんたんで、ほどくのも らく。
+ropu|ゆう|もやいむすび|➰|ロープの 先に わを つくりたい。ひっぱっても わが 小さく ならない むすびかたは？|もやいむすび;ちょうちょむすび;ひとむすび;まきつける だけ|ロープに 小さな わを つくる>はしを わに 下から とおす>はしを ながい ほうの うしろへ まわす>はしを わに もどして しめる|もやいむすびの よい ところは？;おもさが かかっても ほどきやすい;いちど むすぶと ほどけない;ロープが みじかく なる;わが どんどん しまる|もやいむすびは「むすびの 王さま」と よばれる。
+neru|ゆう|タープを はる|⛺|雨よけの タープを はろう。どれを つかう？|ポール・ロープ・ペグ;ふとん;かさ 1本;バケツ|かぜの むきを たしかめる>ポールを 立てる>はりづなを ペグで とめる>ぴんと はるように ととのえる|タープの ひくい ほうを むけるのは？;かぜが ふいて くる ほう;かぜが ふいて いく ほう;川の ほう;どちらでも おなじ|雨の 日は、水が たまらないように かたむきを つける。
+mizu|ひる|水を のめるように する|💧|川の 水は、すんで いても そのまま のめない。どう する？|ぐらぐら わかしてから のむ;すんで いれば そのまま;つめたく ひやす;はっぱで こす|なべに 水を くむ>火に かける>ぐらぐら わいたら 1ぷん つづける>さましてから のむ|なぜ そのまま のめない？;目に 見えない 小さな 生きものが いる かもしれない;水が しょっぱい;おとが する;いろが ちがう|わかしても、とけた くすりなどは とれない。のみ水は できるだけ もって いこう。
+shoku|ゆう|ごはんの まえの 手あらい|🧼|ごはんを つくる まえに 手を あらう。どれを つかう？|せっけんと 水;どろ;すな;かれは|手を あらう>たべものを クーラーボックスから 出す>よく 火を とおす>あたたかい うちに たべる|おにくを やく ときは？;中まで しっかり 火を とおす;まわりだけ やく;なまで たべる;なまの おにくを つかんだ はしで たべる|なまの おにくを つかむ はしと、たべる はしは わけよう。
+shoku|よる|たべものの しまいかた|🦝|ねる まえ、のこった たべものは どこに しまう？|ふたの しまる はこや 車の 中;テントの まえ;木の ねもと;じめんの 上|たべのこしを あつめる>においが もれない ように ふくろを しめる>はこや 車に しまう|のこった ゴミは？;もって かえる;森に すてる;あなを ほって うめる;川に ながす|どうぶつに たべものを あげると、人の たべものを ねらう ように なる。
+tenki|ひる|くもを 見る|⛈️|空に くろい 大きな くもが もくもく。つめたい かぜも ふいて きた。どう する？|早めに あんぜんな ばしょへ;そのまま あそぶ;木の 下で 雨やどり;川で まつ|空の ようすを 見る>かみなりの おとに 気を つける>たてものや 車へ うつる|かみなりの とき、たかい 木の 下は？;あぶない;あんぜん;いちばん よい;かさを させば あんぜん|かみなりが やんでも、20ぷん いじょう たってから うごこう（気しょうちょうの めやす）。
+tenki|ゆう|ふくの かさねぎ|🧥|夕がた、すこし さむく なって きた。どう する？|うわぎを 1まい たす;ぬれた シャツの まま;はんそでに なる;あせを かくまで はしる|あせを かいたら ふく>かわいた ふくに きがえる>うわぎを かさねる|ぬれた ふくが よくない わけは？;からだの ねつを うばう;かるく なる;あたたかい;すぐ かわく|ぬれて かぜに あたると、からだは どんどん ひえる。
+neru|よる|ねぶくろと マット|🛌|テントで ねる。じめんの つめたさを ふせぐ には？|ねぶくろの 下に マットを しく;なにも しかない;ぬれた タオルを しく;くつを しく|マットを しく>ねぶくろを ひろげる>かわいた ふくに きがえて 入る|テントの 中で ストーブや すみを つかうのは？;しない。どくの ガスが たまる;さむい ときは つかう;まどを しめて つかう;すこし なら よい|テントの 中で 火を つかうと、目に 見えない どくの ガス（いっさんかたんそ）が たまる。
+teate|ひる|きりきずの 手あて|🩹|ナイフで ゆびを すこし きった。きずを おさえるのに なにを つかう？|きれいな ガーゼ;ティッシュ;どろの ついた ぬの;はっぱ|大人を よぶ>手ぶくろや ビニールぶくろを する>ガーゼで ぎゅっと おさえる>ちが とまらなければ びょういんへ|おさえても ちが とまらない ときは？;おさえた まま、大人が 119ばん;ほうって おく;はしりまわる;水に つける だけ|きずを ぎゅっと おさえる「ちょくせつ あっぱく」が、ちを とめる きほん。
+teate|ひる|やけどの 手あて|🚰|たき火で 手に すこし やけど。まず なにを する？|すぐ 水で ひやす;あぶらを ぬる;みそを ぬる;がまんする|火から はなれる>水で ながく ひやす>大人に 見せる|できた 水ぶくれは？;やぶらない;つぶす;はりで つつく;はがす|やけどは いたみが ひくまで、ながめに 水で ひやそう。
+teate|ひる|ねっちゅうしょう|🥵|あつい 日。ともだちが ふらふらして いる。どこへ つれて いく？|すずしい 日かげ;日なた;エンジンを とめた 車の 中;あつい テントの 中|日かげへ うつす>ふくを ゆるめる>くび・わきの 下・足の つけねを ひやす>のめれば 水と しおを とる|よびかけに へんじが おかしい ときは？;すぐ 119ばん;むりに 水を のませる;ねかせて おく だけ;あとで 見に いく|よびかけへの へんじが おかしい 人に、むりに 水を のませない（かんきょうしょうの めやす）。
+ikimono|あさ|ハチに あったら|🐝|ハチが まわりを とんで いる。どう する？|しずかに はなれる;手で はらう;大《声=ごえ》で はしる;すを つつく|うごきを 小さく する>しずかに あとずさり>ハチから はなれる|ハチが よって きにくい ふくの いろは？;白っぽい いろ;まっくろ;こい ちゃいろ;くろの もよう|さされたら 水で あらって ひやす。いきぐるしい・じんましんが 出たら すぐ 119ばん。
+ikimono|ひる|マダニから まもる|🕷️|草むらを あるく。なにを きる？|ながそで・ながズボン;はんそで・はんズボン;はだしで あるく;サンダルと はんズボン|ながそで・ながズボンを きる>草むらを さける>かえったら からだを しらべる|マダニが ひふに くっついて いたら？;むりに とらず びょういんへ;ゆびで ひっぱる;火で あぶる;つぶす|むりに ひっぱると、くちの ぶぶんが ひふに のこる ことが ある。
+ikimono|あさ|クマに 出あわない|🐻|クマの いる 森を あるく。なにを もつ？|すずなど おとの 出る もの;においの つよい たべもの;くろい マント;なにも もたない|あわてない>クマから 目を はなさない>ゆっくり あとずさりする|クマに 出あった とき、しては いけない ことは？;せなかを 見せて はしる;ゆっくり さがる;しずかに する;あわてない|ひとりで あるかず、おとを 出して 人が いる ことを しらせよう。
+michi|ひる|コンパスを つかう|🧭|コンパスの はりの あかい ほうが さす のは？|きた;みなみ;ひがし;にし|コンパスを たいらに もつ>はりが とまるのを まつ>あかい はりに きたを あわせる|コンパスの ちかくに あると くるうのは？;てつや じしゃく;はっぱ;水;石ころ|日本では、はりの さす きたは、ちずの きたより すこし にしに ずれて いる。
+michi|ひる|日の いちで ほうがく|☀️|おひさまが のぼって くる ほうがくは？|ひがし;にし;みなみ;きた|あさ ひがしから のぼる>おひるに みなみの 空で いちばん たかく なる>夕がた にしに しずむ|日本で おひるの かげが のびる ほうがくは？;きた;みなみ;ひがし;にし|よる、ほっきょくせいは ほぼ きたの 空に 見える。
+michi|ゆう|みちに まよったら|🗺️|みちが わからなく なった。まず どう する？|立ちどまって おちつく;やみくもに はしる;さわを くだる;ひとりで どんどん すすむ|立ちどまる>きた みちを おもいだす>わかる ところまで もどる|ふえ（ホイッスル）が やくに 立つ わけは？;こえより とおくまで とどき、つかれにくい;おとが 小さい;あかりに なる;水が のめる|まよったら さわ（川）を くだらない。たきや がけが あって あぶない。
+manaa|ゆう|しずかな よる|🌙|キャンプ《場=じょう》の よる。まわりの 人の ために なる ことは？|きめられた じかんには しずかに;大きな おとで おんがく;よなかに さわぐ;ライトを 人の テントに むける|ゴミを まとめる>火が きえたか たしかめる>しずかに ねる|ヘッドライトを 人に むけると？;まぶしくて めいわく;よろこばれる;あたたかい;あんぜん|キャンプ《場=じょう》には「しょうとう じかん」が ある ことが おおい。
+manaa|あさ|森に のこさない|🌱|かえる まえ。サイトは どう する？|きた ときより きれいに;ゴミを うめる;石の かまどを のこす;えだを おって かざる|ゴミを ひろう>ペグを ぬく>テントを たたむ>わすれものが ないか 見る|めずらしい 花を 見つけたら？;しゃしんに とって のこす;ねっこから ぬく;ぜんぶ つむ;ふみつける|「なにも のこさない」は、アウトドアの たいせつな きまり。
+hi|よる|マッチで 火を つける|🔥|大人と いっしょに マッチで 火を つける。かぜが ある ときは？|手や からだで かぜを よける;かぜに むかって つける;マッチを ふりまわす;たくさん まとめて こする|からだで かぜを よける>マッチを すって 火を すこし 下むきに>ひぐちの 下に そっと 火を つける|つかった マッチは？;水で しっかり けす;草むらに すてる;ポケットに 入れる;あつい まま ゴミぶくろへ|火は 上へ のぼる。ひぐちの 下から 火を つけよう。
+`);
+
+Z("nyumon", `
+hi|1|火が もえるのに いらない ものは？|水|もえる もの|くうき（さんそ）|ねつ|もえる もの・くうき・ねつの 3つが そろうと、火が もえる。
+hi|1|たき火の そばに かならず おいて おく ものは？|水を 入れた バケツ|あぶらの かん|かみの たば|スプレーかん|いつでも けせるように 水を よういして おこう。
+hi|1|火の はじめに つかう、すぐ もえる ほそい ものを なんと いう？|ひぐち|まき|すみ|はい|ひぐち → たきつけ → まき の じゅんに 火を そだてる。
+hi|2|たき火を する まえに さいしょに たしかめる ことは？|その ばしょの きまり|ともだちの かず|ごはんの メニュー|ふくの いろ|たき火 きんしの ばしょも ある。かぜの つよい 日も やめよう。
+hi|2|たき火と テントの ばしょは？|はなして おく|すぐ となり|テントの 入り口の まえ|テントの 中|火の こが とんで、テントに あなが あく ことが ある。
+hi|2|けむりが 目に しみる。どちらに 立つと よい？|かぜが ふいて くる ほう|かぜが ふいて いく ほう|火の 上|けむりの 中|けむりは かぜに ながされて いく。
+hi|3|ひぐちに 火が ついた。つぎに くべるのは？|ほそい たきつけ|いちばん ふとい まき|ぬれた まき|大きな 石|いきなり ふとい まきを のせると、火が きえやすい。
+hi|1|たき火の あいだ、火の そばを はなれて いい？|はなれない|すこし なら よい|ねて いる あいだは よい|大人が いなければ よい|火を つかう あいだは、だれかが かならず 見て いよう。
+hi|2|たき火の そばで きると よい ふくは？|もえにくい めんなどの ふく|とけやすい うすい ナイロン|ひらひらの ふく|かみの ふく|火の こで あなが あきにくい ふくを えらぼう。
+naifu|1|ナイフで えだを けずる とき、はは どちらへ むける？|からだの そとがわ|じぶんの ほう|となりの 人の ほう|上に ふりあげる|すべっても けがを しない むきで けずろう。
+naifu|1|ナイフを つかう ときの しせいは？|すわって おちついて|はしりながら|あるきながら|ふざけながら|うごきながら つかうと、ころんで あぶない。
+naifu|1|つかって いない ナイフは？|さやに しまう|ひらいた まま おく|じめんに さして おく|ポケットに むきだしで 入れる|しまって おけば、ふんだり さわったり しない。
+naifu|2|ナイフを つかう 人の まわりで 入っては いけない はんいは？|うでを のばして とどく はんい|あし 1ぽんぶん|ゆび 1本ぶん|どこでも よい|うでと ナイフの ながさの わを「ブラッドサークル」と いう。
+naifu|2|ナイフが きれにくく なった。よいのは？|大人に といで もらう|ちからを 入れて おしきる|ふりまわす|石で たたく|きれない ナイフほど ちからが いり、すべって あぶない。
+naifu|2|ナイフで けずった うすい くずは？|ひぐちに つかえる|川に すてる|たべられる|ペグに なる|うすい けずりくずは よく もえる。
+naifu|3|かたい ふしの ある ところを けずると？|はが ひっかかり すべりやすい|やわらかく けずれる|ナイフが のびる|なにも かわらない|ふしの ない まっすぐな ところを えらぼう。
+ropu|1|ひっぱっても わの 大きさが かわらない むすびかたは？|もやいむすび|ちょうちょむすび|ひとむすび|かたむすび|もやいむすびは、ほどくのも かんたん。
+ropu|1|ロープを 木に むすぶ かんたんな むすびかたは？|ふたむすび|たてむすび|ちょうちょむすび|ゆびあみ|ひとむすびを 2かい する。
+ropu|2|ロープの はしが ほつれて きた。どう する？|テープや ひもで とめる|そのまま つかう|はしを ちぎる|ぬらして おく|はしが ほどけると、むすびめも ぬけやすく なる。
+ropu|2|はりづなを ぴんと はる わけは？|かぜで タープが ばたつかない|かるく なる|ロープが ながく なる|いろが かわる|ゆるいと かぜで ゆれて、ペグが ぬけやすい。
+ropu|2|つかった ロープを しまう ときは？|わに まとめて しまう|ぐちゃぐちゃに つめる|むすびめを のこして しまう|ぬれた まま しまう|まとめて おけば、つぎに すぐ つかえる。
+ropu|3|おもい ものを つった あとでも ほどきやすい むすびかたは？|もやいむすび|かたむすび|たてむすび|ちょうちょむすびを 3かい|もやいむすびは、おもさが かかった あとでも ほどける。
+ropu|1|はりづなに つまずかない くふうは？|目立つ いろの ものを つける|くらい いろに する|ロープを ほそく する|よるは ライトを けす|ひかる ロープも ある。
+neru|1|テントを はる ばしょで よいのは？|たいらで 水はけが よい ところ|川の すぐ そば|くぼんだ ところ|かれた 木の 下|雨の とき 水が あつまる ところは さけよう。
+neru|1|じめんの つめたさを ふせぐ ものは？|マット|まくら|うちわ|ぼうし|ねぶくろの 下に しくと あたたかい。
+neru|2|テントの 中で つかっては いけない ものは？|すみや ストーブ|ヘッドライト|ねぶくろ|まくら|いきが できなく なる どくの ガス（いっさんかたんそ）が たまる。
+neru|2|タープの ひくい ほうを むけるのは？|かぜが ふいて くる ほう|かぜが ふいて いく ほう|川の ほう|どちらでも よい|かぜを うけながして、ばたつきを ふせぐ。
+neru|2|よる ねる まえに きがえる わけは？|あせで しめった ふくは ひえる|かっこいい から|あさ 早く おきる ため|ねぶくろが ちぢむ から|かわいた ふくで ねると あたたかい。
+neru|1|テントの 入り口の あみ（メッシュ）を しめる わけは？|虫が 入らない ように|ひかりを 入れる ため|おとを 出す ため|おもく する ため|あみを しめると、かぜは とおして 虫は ふせげる。
+neru|3|はりづなの ペグを うつ むきは？|あたまを テントと はんたいがわに たおす|あたまを テントの ほうに たおす|まっすぐ 立てて すこしだけ|うたない|ロープと ペグが ちょっかくに ちかいと ぬけにくい。
+neru|1|ヘッドライトが べんりな わけは？|手を あけたまま てらせる|雨を ふせぐ|火を おこす|水を くむ|りょう手が つかえるので あんぜん。
+mizu|1|川の すんだ 水は そのまま のめる？|のめない。わかしてから|のめる|ひやせば のめる|ながれて いれば のめる|目に 見えない ばいきんが いる ことが ある。
+mizu|1|水を わかして のめる ように する ときの めやすは？|ぐらぐら わいてから 1ぷん|ゆげが 出たら すぐ|ぬるく なったら|3びょう|アメリカの CDC（びょうきを ふせぐ やくしょ）の めやす。
+mizu|2|わかしても とれない ものは？|とけた くすりなど|ばいきん|虫の たまご|小さな 生きもの|わかすと ばいきんは やっつけられるが、くすりなどは のこる。
+mizu|2|のどが かわく まえに 水を のむ わけは？|かわいた ときには もう 水が へって いる|おなかが へる|ねむく なる|すずしく なる|すこしずつ、こまめに のもう。
+mizu|2|あせを たくさん かいた とき、水と いっしょに とると よいのは？|しお（えんぶん）|あぶら|なにも いらない|こおり だけ|あせで しおも 出て いく。
+mizu|1|キャンプの のみ水は？|もって いくか、キャンプ《場=じょう》の のめる 水|川の 水を そのまま|みずたまりの 水|雨水を そのまま|すいどうは、のめるか どうかの ひょうじを 見よう。
+mizu|3|にごった 水を ぬので こすと？|ごみは へるが、わかす ひつようが ある|すぐ のめる|ばいきんも ぜんぶ とれる|あまく なる|こすのは ごみとり。わかすのが だいじ。
+shoku|1|ごはんの まえに する ことは？|せっけんで 手を あらう|どろあそび|ひるね|かけっこ|手に ついた ばいきんを おとそう。
+shoku|1|のこった たべものを よる おく ばしょは？|ふたの しまる はこや 車の 中|テントの まえ|木の えだ|じめんの 上|においで どうぶつが よって くる。
+shoku|1|森の どうぶつに たべものを あげて いい？|あげない|すこし なら よい|かわいければ よい|パンなら よい|人の たべものの あじを おぼえると、人に ちかづいて くる。
+shoku|2|なまの おにくを つかむ はしは？|たべる はしと わける|たべる はしと おなじで よい|手で つかむ|たべながら つかむ|なまの おにくの ばいきんが うつらない ように。
+shoku|2|なつの キャンプで たべものを ひやす ものは？|クーラーボックスと ほれいざい|かみぶくろ|日なたの はこ|ビニールぶくろ だけ|あたたかいと ばいきんが ふえやすい。
+shoku|2|キャンプの ゴミは どう する？|きまりに そって すてるか もちかえる|森に すてる|川に ながす|うめる|うめても、どうぶつが ほりかえす ことが ある。
+shoku|3|森で 見つけた きのこは？|しらない ものは たべない|火を とおせば たべられる|たてに さければ たべられる|虫が たべて いれば たべられる|見《分=わ》けかたの「いいつたえ」は まちがいが おおい。
+shoku|1|水が すくない とき、おさらの よごれは？|かみで ふいてから あらう|川で あらう|そのまま すてる|ほうって おく|あぶらが ながれると 水を よごす。
+tenki|1|かみなりの おとが きこえたら？|すぐ たてものや 車へ|木の 下で まつ|川で まつ|ひらけた ところに 立つ|おとが きこえたら、かみなりが おちて くる かもしれない きょり。
+tenki|1|山の 天気は？|かわりやすい|いつも はれ|あさだけ かわる|ずっと おなじ|雨ぐ（レインウェア）は いつも もって いこう。
+tenki|2|まっくろな 大きな くもが もくもく。これは？|せきらんうん（かみなりぐも）|いわしぐも|ひつじぐも|すじぐも|はげしい 雨や かみなりを つれて くる くも。
+tenki|2|ぬれた ふくの まま かぜに あたると？|からだが ひえる|あたたかく なる|すぐ かわくので あんしん|なにも おきない|ぬれた ふくは、からだの ねつを うばう。
+tenki|2|かみなりが なりやんで うごきだすのは？|20ぷん いじょう たってから|すぐ|1ぷん たったら|雨が やむ まえ|気しょうちょうの めやす。
+tenki|1|日ざしが つよい 日に かぶると よい ものは？|ぼうし|てぶくろ|まくら|ゴーグル だけ|ねっちゅうしょうを ふせぐ。
+tenki|3|はれて いるのに 川の 水が にごって ふえて きた。どういう こと？|じょうりゅうで 雨が ふった かもしれない|あぶなく ない|水が きれいに なる しるし|さかなが ふえた しるし|すぐ 川から はなれよう。
+teate|1|きずから ちが 出て いる。おさえるのは？|きれいな ガーゼ|ティッシュ|どろの ついた ぬの|はっぱ|ティッシュは せんいが きずに くっつく。
+teate|1|やけどを したら まず？|すぐ 水で ひやす|あぶらを ぬる|がまんする|あたためる|いたみが ひくまで、ながく ひやす。
+teate|2|ほかの 人の ちに さわる ときは？|手ぶくろか ビニールぶくろを する|すでで さわる|なめる|ティッシュで つまむ|ちから びょうきが うつる ことを ふせぐ。
+teate|2|ねっちゅうしょうの 人を ひやす ところは？|くび・わきの 下・足の つけね|ゆびさき だけ|せなか だけ|かみの け|ふとい ちの くだが とおる ところを ひやす。
+teate|2|ハチに さされたら？|水で あらって ひやす|くちで すう|もむ|あたためる|いきぐるしい・じんましんが 出たら、すぐ 119ばん。
+teate|1|けがを したら まず？|大人に しらせる|かくす|あとで いう|ひとりで なおす|すぐ しらせる ことが いちばん。
+teate|3|水ぶくれが できた やけどは？|やぶらない|つぶす|はりで あなを あける|かわを はがす|やぶると ばいきんが 入りやすい。
+ikimono|1|ハチが ちかくに きた。どう する？|しずかに はなれる|手で はらう|大《声=ごえ》を 出す|すを たたく|はらうと、ハチを おこらせる。
+ikimono|1|ハチが よって きやすい ふくの いろは？|くろ|白|うすい きいろ|うすい みずいろ|くろい ものを、てきと まちがえやすい。
+ikimono|1|クマの いる 森で もつと よい ものは？|すずなど おとの 出る もの|あまい においの もの|くろい マント|あけた おかしの ふくろ|人が いる ことを しらせよう。
+ikimono|2|クマに 出あった とき、しては いけない ことは？|せなかを 見せて はしる|あわてない|目を はなさない|ゆっくり さがる|クマは にげる ものを おいかける ことが ある。
+ikimono|2|マダニから からだを まもる ふくは？|ながそで・ながズボン|はんそで|はだし|サンダル|草むらでは はだを 出さない。
+ikimono|2|からだに マダニが くっついて いたら？|むりに とらず びょういんへ|ゆびで ひっぱる|火で あぶる|つぶす|くちの ぶぶんが ひふに のこる ことが ある。
+ikimono|3|さわると かぶれる ことが ある 木は？|ウルシ|サクラ|スギ|マツ|あきに まっかに なる ウルシの なかまにも ちゅうい。
+michi|1|おひさまが のぼる ほうがくは？|ひがし|にし|みなみ|きた|ひがしから のぼり、にしに しずむ。
+michi|1|コンパスの あかい はりが さすのは？|きた|みなみ|ひがし|にし|はりは じしゃく。
+michi|2|日本で おひるに かげが のびる ほうがくは？|きた|みなみ|ひがし|にし|おひるの おひさまは、みなみの 空に ある。
+michi|2|みちに まよったら まず？|立ちどまって おちつく|はしって さがす|さわを くだる|みんな ばらばらに さがす|きた みちを、わかる ところまで もどろう。
+michi|2|ふえ（ホイッスル）を もつ わけは？|こえより とおくまで とどき つかれにくい|あかりに なる|水が のめる|虫よけに なる|たすけを よぶ ときに つかう。
+michi|1|でかける まえに いえの 人に つたえる ことは？|いく ばしょと かえる 日|すきな いろ|きのうの ゆめ|なにも いらない|なにか あった とき、さがす ばしょが わかる。
+michi|3|よる、きたの 空で ほとんど うごかずに 見える ほしは？|ほっきょくせい|おりひめ|シリウス|すばる|ほかの ほしは、ほっきょくせいの まわりを まわる ように 見える。
+manaa|1|キャンプ《場=じょう》の よるは？|きめられた じかんに しずかに|大きな おとで おんがく|よなかに さわぐ|人の テントを てらす|しょうとう じかんを まもろう。
+manaa|1|かえる まえの サイトは？|きた ときより きれいに|ゴミを うめる|かまどを のこす|えだを おって もちかえる|「なにも のこさない」が きほん。
+manaa|2|めずらしい 花を 見つけたら？|しゃしんで のこす|ねっこから ぬく|ぜんぶ つむ|ふみつける|とって よい ばしょか わからない ときは、とらない。
+manaa|2|じかびが きんしの キャンプ《場=じょう》で たき火を するなら？|たき火だいを つかう|じめんで たく|あなを ほって たく|かくれて たく|じめんが こげて、草や 虫が すめなく なる。
+manaa|2|となりの サイトを とおって ちかみち して いい？|とおらない|とおって よい|はしって とおる|ロープを またいで とおる|人の サイトは、その 人の いえと おなじ。
+manaa|3|生きた 木の えだを おって まきに する？|しない。かれた ものを つかう|する|みどりの えだが よい|木を きりたおす|生きた 木を きずつけない。なま木は もえにくい。
+`);
+
+
+  const OPEN = COURSES.filter(c => DAYS.some(d => d.course === c.id));
+  const DAY = new Map(DAYS.map(d => [d.id, d]));
+  const daysOf = c => DAYS.filter(d => d.course === c);
+
+  // ===== 保存 =====
+  function loadStore() {
+    let s;
+    try { s = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { s = {}; }
+    if (typeof s !== "object" || Array.isArray(s) || s.v !== 1) s = { v: 1 };
+    s.cleared = s.cleared && typeof s.cleared === "object" ? s.cleared : {};
+    s.cat = s.cat && typeof s.cat === "object" ? s.cat : {};
+    s.nigate = s.nigate && typeof s.nigate === "object" ? s.nigate : {};
+    s.known = Array.isArray(s.known) ? s.known : [];
+    s.course = OPEN.some(c => c.id === s.course) ? s.course : "nyumon";
+    s.rounds = s.rounds || 0;
+    return s;
+  }
+  const store = loadStore();
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 保存できなくても遊べる */ } };
+  let soundOn = store.sound !== false;
+
+  // ===== 効果音 =====
+  let ac = null;
+  function beep(notes) {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+      let t = ac.currentTime;
+      for (const [f, d, type] of notes) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type || "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+        t += d * 0.85;
+      }
+    } catch (e) { /* 音が出せない環境でも続行 */ }
+  }
+  const SFX = {
+    tap: () => beep([[660, .08, "triangle"]]), pick: () => beep([[880, .06, "triangle"]]), right: () => beep([[784, .12], [988, .12], [1319, .2]]),
+    wrong: () => beep([[330, .15, "triangle"], [262, .2, "triangle"]]), dice: () => beep([[520, .05, "square"], [620, .05, "square"], [720, .08, "square"]]),
+    clear: () => beep([[523, .14], [659, .14], [784, .14], [1047, .14], [1319, .35]]), up: () => beep([[523, .1], [784, .1], [1047, .1], [1568, .35]])
+  };
+
+  // ===== ひらいて いるか =====
+  const isOpen = d => {
+    if (!d || !OPEN.some(c => c.id === d.course)) return false;
+    if (store.unlockAll || d.no === 1 && d.course === "nyumon") return true;
+    if (d.no === 1) return !!store.cleared["nyumon_30"];
+    return !!store.cleared[`${d.course}_${d.no - 1}`];
+  };
+  const courseOpen = c => OPEN.some(x => x.id === c) && isOpen(DAY.get(`${c}_1`));
+  const nextDayOf = c => daysOf(c).find(d => !store.cleared[d.id] && isOpen(d)) || daysOf(c).filter(isOpen).pop();
+
+  // ===== むずかしさ（ぶんやごとに レベル 1〜3） =====
+  const catState = id => (store.cat[id] = store.cat[id] || { lv: 1, win: [] });
+  function recordResult(cat, firstTry) {
+    const s = catState(cat);
+    s.win.push(firstTry ? 1 : 0);
+    s.miss = firstTry ? 0 : 1;
+    if (s.win.length >= 5) {
+      const ok = s.win.reduce((a, b) => a + b, 0);
+      if (ok >= 4 && s.lv < 3) { s.lv++; s.win = []; return +1; }
+      if (ok <= 1 && s.lv > 1) { s.lv--; s.win = []; return -1; }
+      s.win.shift();
+    }
+    return 0;
+  }
+
+  // ===== クイズの えらびかた =====
+  function quizFor(day, used, lvPlus) {
+    const pool = QZ.filter(q => q.course === day.course);
+    const learned = [...new Set(daysOf(day.course).filter(d => d.no <= day.no).map(d => d.cat))];
+    const r = Math.random();
+    const cat = r < 0.45 ? day.cat : r < 0.85 ? pick(learned) : pick(CATS).id;
+    return quizOf(day.course, cat, Math.min(3, catState(cat).lv + (lvPlus || 0)), used);
+  }
+  function quizOf(course, cat, lv, used = []) {
+    let list = QZ.filter(q => q.course === course && q.cat === cat && !used.includes(q.id));
+    if (!list.length) list = QZ.filter(q => q.course === course && q.cat === cat);
+    let cand = list.filter(q => q.star <= lv);
+    if (!cand.length) { const m = Math.min(...list.map(q => q.star)); cand = list.filter(q => q.star === m); }
+    const ng = cand.filter(q => store.nigate[q.id]);
+    if (ng.length && Math.random() < 0.35) return ng[Math.floor(Math.random() * ng.length)];
+    const top = cand.filter(q => q.star === Math.max(...cand.map(x => x.star)));
+    const fresh = (Math.random() < 0.55 ? top : cand).filter(q => !store.known.includes(q.id));
+    return pick(fresh.length ? fresh : Math.random() < 0.55 ? top : cand);
+  }
+  function choiceQ(texts, ansText) {
+    const opts = shuffle(texts.slice());
+    return { opts, ans: opts.indexOf(ansText) };
+  }
+
+  // ===== 画面 =====
+  const $ = id => document.getElementById(id);
+  const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); };
+  const starsHtml = n => [0, 1, 2].map(k => k < n ? "⭐" : '<span class="off">⭐</span>').join("");
+  const starsFor = (ok, n) => !n ? 3 : ok >= Math.ceil(n * 0.85) ? 3 : ok >= Math.ceil(n * 0.55) ? 2 : 1;
+  const PRAISE = ["せいかい！", "すごい！", "やったね！", "ばっちり！", "さすが！"];
+  const RETRY = ["おしい！ もういちど。", "だいじょうぶ、よく よんでみてね。", "もういちど ちょうせん！"];
+  const DIE = ["", "⚀", "⚁", "⚂"];
+
+  function courseButtons(boxId, onPick) {
+    const box = $(boxId); box.innerHTML = "";
+    COURSES.forEach(c => {
+      const b = document.createElement("button");
+      const has = OPEN.some(x => x.id === c.id), open = has && courseOpen(c.id);
+      const done = daysOf(c.id).filter(d => store.cleared[d.id]).length;
+      b.className = !has || !open ? "lock" : c.id === store.course ? "sel" : "";
+      b.dataset.c = c.id;
+      b.innerHTML = `${courseName(c)}<small>${!has ? "じゅんびちゅう" : !open ? "🔒 入門 30日めの あとで" : `${done} / ${daysOf(c.id).length}日`}</small>`;
+      b.setAttribute("aria-pressed", c.id === store.course);
+      b.onclick = () => {
+        SFX.tap();
+        const note = $(boxId === "courses" ? "courseNote" : "dayNote");
+        if (!has) { note.textContent = "上級の 30日（かんぜんばん）は じゅんびちゅう だよ。"; return; }
+        if (!open) { note.textContent = "入門の 30日めを おえると ひらくよ。"; return; }
+        store.course = c.id; save(); onPick();
+      };
+      box.appendChild(b);
+    });
+  }
+  function renderTitle() {
+    if (!courseOpen(store.course)) store.course = "nyumon";
+    courseButtons("courses", renderTitle);
+    const c = store.course, d = nextDayOf(c);
+    const done = daysOf(c).filter(x => store.cleared[x.id]).length;
+    $("courseNote").innerHTML = `${courseName(COURSES.find(x => x.id === c))}：${done} / ${daysOf(c).length}日 クリア・つぎは ${d.no}日め「${mk(d.title)}」`;
+    $("btnSound").textContent = soundOn ? "🔊 おと：あり" : "🔈 おと：なし";
+  }
+  function renderDays() {
+    courseButtons("courses2", renderDays);
+    const c = store.course;
+    $("dayCourseName").innerHTML = `${courseName(COURSES.find(x => x.id === c))}の 30日`;
+    $("dayNote").textContent = "";
+    const box = $("dayList"); box.innerHTML = "";
+    daysOf(c).forEach(d => {
+      const b = document.createElement("button"), open = isOpen(d), st = store.cleared[d.id];
+      b.className = !open ? "lock" : st ? "done" : "";
+      b.dataset.id = d.id;
+      b.innerHTML = `<span class="de">${open ? d.emo : "🔒"}</span>${d.no}日め<br>${st ? "⭐".repeat(st) : ""}`;
+      b.title = plain(d.title);
+      b.onclick = () => { SFX.tap(); if (!open) { $("dayNote").textContent = "まえの 日を おえると ひらくよ。"; return; } start(d); };
+      box.appendChild(b);
+    });
+    show("daySel");
+  }
+  function renderZukan() {
+    const box = $("zukan"); box.innerHTML = "";
+    const got = DAYS.filter(d => store.cleared[d.id]);
+    $("zukanCount").textContent = `わざ ${got.length} / ${DAYS.length}・クイズ ${store.known.filter(id => QZ.some(q => q.id === id)).length} / ${QZ.length}`;
+    CATS.forEach(c => {
+      const all = DAYS.filter(d => d.cat === c.id); if (!all.length) return;
+      const mine = all.filter(d => store.cleared[d.id]);
+      const el = document.createElement("div");
+      el.className = "zk" + (mine.length ? "" : " lock");
+      el.innerHTML = `<div class="hd"><div class="pic">${c.e}</div><div><b>${mk(c.name)}</b> <small>（${mine.length}/${all.length}）</small>${c.adult ? `<p>⚠️ 大人と いっしょに</p>` : ""}</div></div>`
+        + (mine.length ? mine.map(d => `<div class="item"><b>${d.emo} ${mk(d.title)}</b><p>✅ ${mk(d.tool)}</p><p>💡 ${mk(d.mame)}</p></div>`).join("") : `<p>この ぶんやの 日を おえると のるよ</p>`);
+      box.appendChild(el);
+    });
+    show("zukanScr");
+  }
+
+  // ===== ゲーム =====
+  // マス：0 スタート・1〜6 は ❓ 5つと 🍀 1つ・7 ⛺
+  let st = null, timer = 0;
+  function makeBoard() {
+    const mid = shuffle(["q", "q", "q", "q", "q", "luck"]);
+    if (mid[0] === "luck") [mid[0], mid[1]] = [mid[1], mid[0]];
+    return ["start", ...mid, "goal"];
+  }
+  function start(day) {
+    clearTimeout(timer);
+    store.course = day.course;
+    st = { day, board: makeBoard(), pos: 0, phase: "roll", ok: 0, n: 0, streak: 0, wrongs: [], used: [], events: [], locked: false };
+    $("dayName").innerHTML = `${courseName(COURSES.find(c => c.id === day.course))} ${day.no}日め`;
+    show("game"); renderBoard(); toRoll();
+  }
+  function renderBoard() {
+    const tm = ["あさ", "ひる", "ゆう", "よる"], col = ["#f9a825", "#039be5", "#ef6c00", "#3949ab"];
+    $("board").innerHTML = tm.map((t, k) => `<span class="tm" style="background:${col[k]}">${TIMES[t]} ${t}</span>`).join("") +
+      st.board.map((s, k) => `<span class="sq${k < st.pos ? " past" : ""}${k === st.pos ? " now" : ""}" data-k="${k}">${s === "start" ? "🌅" : s === "goal" ? "⛺" : s === "luck" ? "🍀" : "❓"}${k === st.pos ? '<span class="me">🧒</span>' : ""}</span>`).join("");
+  }
+  function setBanner(cat) { $("banner").hidden = !(CAT.get(cat) || {}).adult; }
+  function toRoll() {
+    st.phase = "roll"; st.locked = false; st.q = null;
+    $("score").textContent = `⭐ ${st.ok}`;
+    setBanner(st.day.cat);
+    const left = 7 - st.pos;
+    $("question").innerHTML = `<div class="tag">${CAT.get(st.day.cat).e} きょうの テーマ：${mk(CAT.get(st.day.cat).name)}</div><div class="dice" id="die">${st.die ? DIE[st.die] : "🎲"}</div><div class="ask">さいころを ふろう！（⛺まで あと ${left}マス）</div>`;
+    $("answerArea").innerHTML = `<button class="big" id="btnRoll">🎲 さいころを ふる</button>`;
+    $("btnRoll").onclick = roll;
+    if (!$("msg").classList.contains("keep")) { $("msg").textContent = ""; $("msg").className = ""; }
+  }
+  function roll() {
+    if (st.phase !== "roll" || st.locked) return;
+    st.locked = true;
+    const d = api.forceDie || 1 + Math.floor(Math.random() * 3);
+    st.die = d; SFX.dice();
+    $("die").textContent = DIE[d];
+    $("msg").textContent = ""; $("msg").className = "";
+    st.pos = Math.min(7, st.pos + d);
+    renderBoard();
+    timer = setTimeout(land, api.fast ? 0 : 450);
+  }
+  function land() {
+    const sq = st.board[st.pos];
+    if (sq === "luck") {
+      st.pos = Math.min(7, st.pos + 1); renderBoard();
+      $("msg").textContent = "🍀 ラッキー！ もう 1マス すすむよ。"; $("msg").className = "good keep";
+      return land2();
+    }
+    $("msg").className = "";
+    land2();
+  }
+  function land2() {
+    if (st.board[st.pos] === "goal") return startScene();
+    showQuiz(quizFor(st.day, st.used, st.streak >= 3 ? 1 : 0));
+  }
+  function showQuiz(q) {
+    st.used.push(q.id);
+    const c = choiceQ([q.a, ...q.w], q.a);
+    st.phase = "quiz"; st.locked = false; st.missed = false; st.tries = 0;
+    st.q = { t: "choice", kind: "quiz", quiz: q, cat: q.cat, opts: c.opts, ans: c.ans };
+    setBanner(q.cat);
+    $("question").innerHTML = `<div class="tag">❓ クイズ・${CAT.get(q.cat).e} ${mk(CAT.get(q.cat).name)}・${"★".repeat(q.star)}</div><div class="f">${mk(q.q)}</div>`;
+    renderChoices(st.q);
+    if (!$("msg").classList.contains("keep")) { $("msg").textContent = ""; $("msg").className = ""; }
+    $("msg").classList.remove("keep");
+  }
+  function renderChoices(q) {
+    const area = $("answerArea"); area.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "choices" + (q.opts.some(o => plain(o).length > 9) ? " long" : "");
+    q.opts.forEach((v, k) => {
+      const b = document.createElement("button");
+      b.className = "choice"; b.dataset.k = k;
+      b.innerHTML = `<span class="k">${k + 1}</span>${mk(v)}`;
+      b.onclick = () => choose(k, b);
+      box.appendChild(b);
+    });
+    area.appendChild(box);
+  }
+  // ⛺ キャンプの しごと：0 どうぐ → 1 てじゅん → 2 あんぜん
+  function startScene() { st.phase = "scene"; st.step = 0; showStep(); }
+  function showStep() {
+    const d = st.day;
+    st.locked = false; st.missed = false; st.tries = 0; st.picked = [];
+    setBanner(d.cat);
+    const headTxt = `<div class="tag">⛺ ${TIMES[d.time]} キャンプの しごと ${st.step + 1}/3・${CAT.get(d.cat).e} ${mk(CAT.get(d.cat).name)}</div>`;
+    if (st.step === 0) {
+      const c = choiceQ(d.tools, d.tool);
+      st.q = { t: "choice", kind: "tool", cat: d.cat, opts: c.opts, ans: c.ans };
+      $("question").innerHTML = `${headTxt}<div class="f">${d.emo} ${mk(d.title)}</div><div class="story">${mk(d.story)}</div>`;
+      renderChoices(st.q);
+    } else if (st.step === 1) {
+      const cards = shuffle(d.steps.map((s, k) => ({ k, s })));
+      st.q = { t: "order", kind: "steps", cat: d.cat, cards };
+      $("question").innerHTML = `${headTxt}<div class="f">${d.emo} ${mk(d.title)}</div><div class="ask">てじゅんを じゅんばんに タップしよう</div>`;
+      const area = $("answerArea"); area.innerHTML = "";
+      const box = document.createElement("div"); box.className = "cards";
+      cards.forEach((c, i) => {
+        const b = document.createElement("button");
+        b.className = "card"; b.dataset.k = c.k;
+        b.innerHTML = `<span class="k">${i + 1}</span><span>${mk(c.s)}</span><span class="num"></span>`;
+        b.onclick = () => tapCard(c, b);
+        box.appendChild(b);
+      });
+      area.appendChild(box);
+    } else {
+      const c = choiceQ(d.safe, d.safe[0]);
+      st.q = { t: "choice", kind: "safe", cat: d.cat, opts: c.opts, ans: c.ans };
+      $("question").innerHTML = `${headTxt}<div class="f">✅ あんぜん クイズ</div><div class="ask">${mk(d.safeQ)}</div>`;
+      renderChoices(st.q);
+    }
+    $("msg").textContent = ""; $("msg").className = "";
+  }
+  function choose(k, b) {
+    if (st.locked || b.disabled) return;
+    if (k === st.q.ans) { b.classList.add("right"); correct(); }
+    else { b.classList.add("wrong"); b.disabled = true; wrong(); }
+  }
+  function tapCard(c, b) {
+    if (st.locked || b.classList.contains("picked")) return;
+    if (c.k === st.picked.length) {
+      st.picked.push(c); SFX.pick();
+      b.classList.add("picked"); b.querySelector(".num").textContent = st.picked.length;
+      if (st.picked.length === st.q.cards.length) correct();
+    } else { b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); wrong("その まえに する ことが あるよ。"); }
+  }
+  function explain() {
+    const q = st.q, d = st.day;
+    if (q.kind === "quiz") return `<span class="mame">💡 ${mk(q.quiz.exp)}</span>`;
+    if (q.kind === "tool") return `✅ ${mk(d.tool)}`;
+    if (q.kind === "steps") return `<span class="mame">${d.steps.map((s, k) => `${k + 1}. ${mk(s)}`).join("<br>")}</span>`;
+    return `<span class="mame">💡 ${mk(d.mame)}</span>`;
+  }
+  function correct() {
+    st.locked = true;
+    const first = !st.missed, q = st.q;
+    st.n++;
+    if (first) { st.ok++; st.streak++; } else st.streak = 0;
+    if (q.kind === "quiz") {
+      if (first) { delete store.nigate[q.quiz.id]; if (!store.known.includes(q.quiz.id)) store.known.push(q.quiz.id); }
+    }
+    const ch = recordResult(q.cat, first);
+    if (ch > 0) st.events.push({ up: true, text: `⬆ ${CAT.get(q.cat).e}「${CAT.get(q.cat).name}」の クイズが レベル${catState(q.cat).lv}に！` });
+    save();
+    $("score").textContent = `⭐ ${st.ok}`;
+    document.querySelectorAll(".choice").forEach(x => x.disabled = true);
+    $("msg").innerHTML = `${pick(PRAISE)} ${explain()}`; $("msg").className = "good";
+    SFX.right();
+    timer = setTimeout(advance, api.fast ? 0 : 2600);
+  }
+  function wrong(text) {
+    const q = st.q;
+    if (!st.missed) {
+      if (q.kind === "quiz") { store.nigate[q.quiz.id] = (store.nigate[q.quiz.id] || 0) + 1; st.wrongs.push(q.quiz); save(); }
+      else st.wrongs.push({ scene: true, d: st.day, kind: q.kind });
+    }
+    st.missed = true; st.tries++; st.streak = 0;
+    $("msg").textContent = text || pick(RETRY); $("msg").className = "bad";
+    SFX.wrong();
+  }
+  function advance() {
+    clearTimeout(timer);
+    if (st.phase === "quiz") return toRoll();
+    if (st.phase === "scene") { st.step++; return st.step >= 3 ? finish() : showStep(); }
+  }
+  function finish() {
+    st.phase = "done";
+    const d = st.day, s = starsFor(st.ok, st.n);
+    const firstClear = !store.cleared[d.id];
+    store.cleared[d.id] = Math.max(store.cleared[d.id] || 0, s);
+    store.rounds++;
+    const nx = DAY.get(`${d.course}_${d.no + 1}`) || (d.course === "nyumon" && d.no === 30 ? DAY.get("joukyu_1") : null);
+    if (firstClear) st.events.push({ text: `📗 ずかんに「${mk(d.title)}」が のったよ！` });
+    if (firstClear && nx) st.events.push({ up: true, text: `🔓 ${nx.course === d.course ? "" : "上級の "}${nx.no}日めが ひらいたよ！` });
+    if (firstClear && d.course === "nyumon" && d.no === 30 && EDITION === "free") st.events.push({ text: "🏆 入門 30日 クリア！ 上級の 30日（かんぜんばん）は じゅんびちゅう だよ。" });
+    if (firstClear && d.course === "joukyu" && d.no === 30) st.events.push({ up: true, text: "🏆 上級 30日 クリア！ もりの キャンプ はかせ だね！" });
+    save();
+    st.next = nx;
+    $("resTitle").innerHTML = `${d.emo} ${d.no}日め おしまい！`;
+    $("resStars").innerHTML = starsHtml(s);
+    $("resText").textContent = `${st.n}もん ちゅう ${st.ok}もん、さいしょで せいかい！`;
+    const ws = st.wrongs.slice(0, 4).map(w => w.scene ? `<div>⛺ ${mk(w.d.title)}：${w.kind === "tool" ? `✅ ${mk(w.d.tool)}` : w.kind === "steps" ? w.d.steps.map(mk).join(" → ") : `${mk(w.d.safeQ)} → <b>${mk(w.d.safe[0])}</b>`}</div>`
+      : `<div>❓ ${mk(w.q)} → <b>${mk(w.a)}</b><br>${mk(w.exp)}</div>`);
+    $("resWrong").innerHTML = ws.length ? `<p class="center" style="margin:8px 0 0;font-size:15px">もういちど おぼえよう</p><div class="wrongs">${ws.join("")}</div>` : "";
+    $("resEvents").innerHTML = st.events.map(e => `<div class="event${e.up ? " up" : ""}">${e.text}</div>`).join("");
+    $("resSay").innerHTML = `💡 ${mk(d.mame)}`;
+    $("btnNext").hidden = !(nx && isOpen(nx));
+    show("result"); s === 3 ? SFX.up() : SFX.clear();
+  }
+  function toTitle() { clearTimeout(timer); st && (st.phase = "off"); renderTitle(); show("title"); }
+
+  // ===== ボタン =====
+  $("btnGo").onclick = () => { SFX.tap(); start(nextDayOf(store.course)); };
+  $("btnDays").onclick = () => { SFX.tap(); renderDays(); };
+  $("btnDaysBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnHow").onclick = () => { SFX.tap(); show("how"); };
+  $("btnHowBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnUnlockAll").onclick = () => { SFX.tap(); store.unlockAll = true; save(); $("btnUnlockAll").textContent = "🔓 すべての 日を ひらいたよ"; };
+  $("btnSound").onclick = () => { soundOn = !soundOn; store.sound = soundOn; save(); renderTitle(); SFX.tap(); };
+  $("btnZukan").onclick = () => { SFX.tap(); renderZukan(); };
+  $("btnZukanBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnQuit").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnNext").onclick = () => { SFX.tap(); if (st.next) start(st.next); };
+  $("btnAgain").onclick = () => { SFX.tap(); start(st.day); };
+  $("btnTop").onclick = () => { SFX.tap(); toTitle(); };
+  document.addEventListener("keydown", e => {
+    const on = document.querySelector(".screen.on").id;
+    if (e.key === "Escape") { if (on !== "title") toTitle(); return; }
+    if (on !== "game" || !st) return;
+    if (st.phase === "roll") { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); roll(); } return; }
+    if (st.locked) { if (e.key === "Enter") { e.preventDefault(); advance(); } return; }
+    const n = Number(e.key), btns = document.querySelectorAll(".choice, .card");
+    if (n >= 1 && n <= btns.length) { e.preventDefault(); btns[n - 1].click(); }
+  });
+
+  // 動作確認用（ゲームの進行には使わない）
+  const api = { EDITION, CATS, COURSES, OPEN, DAYS, QZ, DAY, store, recordResult, catState, quizOf, isOpen, mk, plain, forceDie: 0, fast: false,
+    get state() { return st; },
+    debugQuizId(id) { const q = QZ.find(x => x.id === id); start(DAYS.find(d => d.course === q.course)); showQuiz(q); },
+    debugQuiz(cat, lv) { start(DAYS.find(d => d.course === store.course) || DAYS[0]); showQuiz(quizOf(store.course, cat, lv)); },
+    debugScene(id, step) { start(DAY.get(id)); st.phase = "scene"; st.step = step; st.pos = 7; renderBoard(); showStep(); } };
+  window.MC = api;
+  renderTitle();
+})();
+</script>
+</body>
+</html>

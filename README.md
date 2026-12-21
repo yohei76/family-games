@@ -17,6 +17,10 @@
 | にっぽん タイムマシン（日本の歴史・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/rekishi_nihon/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/rekishi_nihon/rekishi_nihon.ipynb) |
 | せかい タイムトラベル（世界の歴史・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/rekishi_sekai/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/rekishi_sekai/rekishi_sekai.ipynb) |
 | よみとき たんてい（国語・読解・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/yomitoki_tantei/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/yomitoki_tantei/yomitoki_tantei.ipynb) |
+| ことば ぐんぐん（国語・ことば・小学1〜2年生） | [あそぶ](https://yohei76.github.io/family-games/kotoba_gungun/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/kotoba_gungun/kotoba_gungun.ipynb) |
+| もりの キャンプ ずかん（キャンプ・アウトドア・小学生〜大人） | [あそぶ](https://yohei76.github.io/family-games/mori_camp/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/mori_camp/mori_camp.ipynb) |
+| ずけい パズル こうぼう（算数・図形・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/zukei_kobo/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/zukei_kobo/zukei_kobo.ipynb) |
+| ふしぎ りか けんきゅうじょ（理科・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/rika_lab/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/rika_lab/rika_lab.ipynb) |
 
 ## Google Colab で遊ぶには
 
