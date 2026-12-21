@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>にっぽん タイムマシン</title>
+<!--
+  にっぽん タイムマシン（family-games 学習アプリ・日本の歴史）
+  - 単一HTML・外部リソース不使用。保存は localStorage（STORE_KEY）のみ
+  - build.py が この core.html に grades/g1.js〜 を うめこむ。無料版は 1〜3年だけ（4〜6年の データは はいらない）
+  - データの検査は src/check_data.py（時代・年・かかわり・説明文の漢字の学年）
+-->
+<style>
+  :root{--main:#d9653f;--main-d:#9c3f1f;--sun:#ffc107;--ink:#333;--card:#fffdf5;--good:#2e7d32;--bad:#e5533d}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(#ffe9dc,#f3ecd9);display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
+  #app{width:100%;max-width:480px;padding:12px 14px 24px;display:flex;flex-direction:column}
+  .screen{display:none;flex-direction:column;gap:11px}
+  .screen.on{display:flex}
+  h1{margin:8px 0 0;text-align:center;font-size:30px;line-height:1.3;color:var(--main-d);text-shadow:2px 2px 0 #fff;word-break:keep-all}
+  h2{margin:4px 0 0;text-align:center;font-size:24px;color:var(--main-d)}
+  .sub{text-align:center;font-size:15px;margin:0}
+  .panel{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .bubble{display:flex;gap:10px;align-items:center}
+  .who{font-size:44px;line-height:1;flex:none}
+  .say{background:#fff;border:3px solid var(--main);border-radius:16px;padding:10px 12px;font-size:16px;line-height:1.6;flex:1}
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:4px solid #42a5f5;outline-offset:2px}
+  .big{display:block;width:100%;min-height:58px;border-radius:18px;font-size:21px;font-weight:bold;background:var(--sun);box-shadow:0 5px 0 #c79100;padding:10px}
+  .big:active{transform:translateY(4px);box-shadow:0 1px 0 #c79100}
+  .ghost{background:#fff;box-shadow:0 5px 0 #b0bec5}
+  .ghost:active{box-shadow:0 1px 0 #b0bec5}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .topbar{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:16px}
+  .topbar button{background:#fff;border-radius:12px;padding:8px 12px;min-height:44px;font-size:15px;box-shadow:0 3px 0 #b0bec5}
+  .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .grades button{min-height:62px;border-radius:16px;background:#fff;box-shadow:0 4px 0 #b0bec5;font-size:17px;font-weight:bold;line-height:1.3;padding:4px}
+  .grades button small{display:block;font-size:12px;font-weight:normal}
+  .grades button.sel{background:var(--main);color:#fff;box-shadow:0 4px 0 var(--main-d)}
+  .grades button.lock{background:#eceff1;color:#90a4ae;box-shadow:0 4px 0 #cfd8dc}
+  .units{display:flex;flex-direction:column;gap:10px}
+  .unit{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#fff;box-shadow:0 4px 0 var(--main);border-radius:16px;min-height:58px;padding:8px 12px;font-size:18px;font-weight:bold}
+  .unit:active{transform:translateY(3px);box-shadow:0 1px 0 var(--main)}
+  .unit small{display:block;font-size:13px;font-weight:normal;line-height:1.4}
+  .lvdots{white-space:nowrap;font-size:13px;letter-spacing:1px}
+  .note{font-size:14px;line-height:1.6;color:#546e7a;text-align:center;margin:0}
+  .dots{display:flex;gap:6px;justify-content:center}
+  .dots span{width:14px;height:14px;border-radius:50%;background:#cfd8dc}
+  .dots span.ok{background:var(--main)}.dots span.miss{background:#ffb74d}.dots span.now{background:#fff;box-shadow:0 0 0 3px var(--main)}
+  .info{display:flex;justify-content:space-between;font-size:13px;font-weight:bold;color:#5d4037}
+  .board{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:8px;border-radius:16px;background:#5d4037}
+  .board span{aspect-ratio:1;border-radius:8px;background:#8d6e63;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
+  .board span.done{background:#ffe0b2}.board span.now{background:var(--sun);box-shadow:0 0 0 3px #fff}
+  .question{text-align:center;font-weight:bold;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+  .question .e{font-size:46px;line-height:1.1}
+  .question .f{font-size:18px;line-height:1.7}
+  .question .ask{font-size:16px;line-height:1.5}
+  .question .big-n{font-size:28px;color:var(--main-d)}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .choice{position:relative;min-height:64px;border-radius:16px;font-size:19px;font-weight:bold;background:#fff;box-shadow:0 5px 0 var(--main-d);padding:8px;line-height:1.5}
+  .choice small{display:block;font-size:12px;font-weight:normal;color:#6d4c41}
+  .choice:active{transform:translateY(4px);box-shadow:0 1px 0 var(--main-d)}
+  .choice.right{background:#c8f7c5}.choice.wrong{background:#ffd6cf;animation:shake .35s}
+  .choice:disabled{opacity:.55}.choice.right:disabled{opacity:1}
+  .choice .k,.card .k{display:none;position:absolute;left:8px;top:6px;font-size:12px;color:#90a4ae;font-weight:normal;font-family:system-ui,sans-serif}
+  @media (hover:hover) and (pointer:fine){.choice .k,.card .k{display:block}}
+  .cards{display:flex;flex-direction:column;gap:9px}
+  .card{position:relative;display:flex;align-items:center;gap:10px;min-height:58px;border-radius:16px;background:#fff;box-shadow:0 5px 0 var(--main-d);padding:6px 10px 6px 18px;font-size:18px;font-weight:bold;text-align:left;line-height:1.4}
+  .card .ce{font-size:30px;flex:none}
+  .card small{display:block;font-size:12px;font-weight:normal;color:#6d4c41}
+  .card .num{margin-left:auto;width:34px;height:34px;border-radius:50%;background:#eceff1;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+  .card.picked{background:#fff3c4}.card.picked .num{background:var(--main);color:#fff}
+  .card.wrong{animation:shake .35s;background:#ffd6cf}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #msg{text-align:left;font-size:15px;font-weight:bold;min-height:24px;margin:0;line-height:1.6}
+  #msg:not(:empty){background:#fff;border-radius:12px;padding:8px 10px}
+  #msg.good{color:var(--good)}#msg.bad{color:var(--bad)}
+  #msg .mame{display:block;color:#455a64;font-weight:normal;font-size:14px}
+  .wk .question,.wk .choice,.wk .card,.wk #msg,.say,.sub,.note,#resText,.event,ol,.zk p{word-break:keep-all;overflow-wrap:anywhere}
+  ruby rt{font-size:.55em;font-weight:normal}
+  .event{text-align:center;background:var(--main-d);color:#fff;border-radius:16px;padding:8px;font-size:17px;font-weight:bold}
+  .event.up{background:#e65100}
+  .stars{text-align:center;font-size:56px;letter-spacing:6px}.stars .off{filter:grayscale(1);opacity:.3}
+  .center{text-align:center}
+  .wrongs{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:14px;line-height:1.5}
+  .wrongs div{background:#fff;border-radius:12px;padding:6px 10px}
+  .zukan{display:flex;flex-direction:column;gap:10px}
+  .zk{background:#fff;border-radius:16px;padding:10px}
+  .zk .hd{display:flex;gap:10px;align-items:center}
+  .zk .pic{flex:none;width:44px;text-align:center;font-size:34px}
+  .zk b{font-size:17px}.zk p{margin:2px 0 0;font-size:14px;line-height:1.5}
+  .zk .got{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .zk .got span{background:#fff3e0;border-radius:10px;padding:2px 8px;font-size:13px}
+  .zk.lock{background:#eceff1;color:#78909c}.zk.lock .pic{filter:grayscale(1) opacity(.35)}
+  ol{margin:0;padding-left:1.3em;line-height:1.8;font-size:16px}
+  @media (max-width:370px){.question .f{font-size:17px}.choice{font-size:17px}.card{font-size:17px}.board span{font-size:17px}}
+  @media (max-height:700px){.question{min-height:90px}.question .e{font-size:38px}.card{min-height:52px}.choice{min-height:58px}}
+  @media (prefers-reduced-motion:reduce){.choice.wrong,.card.wrong{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="title" class="screen on">
+    <h1>⏳ にっぽん タイムマシン</h1>
+    <div class="panel bubble"><div class="who">🐱</div><div class="say">タイムマシンで むかしの にっぽんへ しゅっぱつ！ とけば とくほど むずかしい もんだいが でるよ。</div></div>
+    <p class="sub">なんねんせいの もんだいに する？</p>
+    <div class="grades" id="grades"></div>
+    <p class="note" id="gradeNote"></p>
+    <button class="big" id="btnAdv">▶ ぼうけん（おまかせ）</button>
+    <button class="big ghost" id="btnUnits" style="font-size:19px">📚 もんだいを えらぶ</button>
+    <div class="row">
+      <button class="big ghost" id="btnSugo" style="font-size:17px">🎲 すごろく</button>
+      <button class="big ghost" id="btnZukan" style="font-size:17px">📜 ずかん</button>
+    </div>
+    <div class="row">
+      <button class="big ghost" id="btnHow" style="font-size:18px">❓ あそびかた</button>
+      <button class="big ghost" id="btnSound" style="font-size:18px">🔊 おと：あり</button>
+    </div>
+  </section>
+
+  <section id="how" class="screen">
+    <h1 style="font-size:26px">❓ あそびかた</h1>
+    <div class="panel"><ol>
+      <li>「ぼうけん」は、えらんだ がくねんの いろいろな もんだいが 10もん でるよ。</li>
+      <li>じだい あて・なに あて・ならべかえ などの もんだいに、それぞれ レベル1〜5が あるよ。せいかいが つづくと むずかしく なるよ。</li>
+      <li>さいしょの 1かいで せいかいすると、その カードが「ずかん」に のるよ。</li>
+      <li>がくねんの もんだいの 7わりが レベル3に なると、つぎの がくねんが ひらくよ。</li>
+      <li>「すごろく」は、じだいを ひとつずつ すすんで いまに かえって くる あそびだよ。</li>
+      <li>パソコンでは すうじキー 1〜4 で えらび、Enter で つぎへ すすめるよ。</li>
+    </ol></div>
+    <div class="panel">
+      <p class="note" style="text-align:left">おうちの かたへ：1〜3年は時代の名前とむかしのくらし・道具、4年は縄文〜平安、5年は鎌倉〜江戸、6年は明治〜令和（6年のレベル5は全時代のまとめ）です。「戦国」は室町時代の後半と安土桃山時代をまとめて1つにしています。お子さんの学年から始めたいときは、下のボタンで学年をひらけます。進み具合はこのブラウザの中だけに保存され、外には送られません。</p>
+      <button class="big ghost" id="btnUnlockAll" style="font-size:16px;margin-top:8px">🔓 すべての がくねんを ひらく</button>
+    </div>
+    <button class="big" id="btnHowBack">わかった！</button>
+  </section>
+
+  <section id="unitSel" class="screen">
+    <div class="topbar"><button id="btnUnitsBack">◀ もどる</button><span id="unitGradeName"></span><span></span></div>
+    <div class="grades" id="grades2"></div>
+    <div class="units" id="unitList"></div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="topbar"><button id="btnQuit">◀ もどる</button><span id="qno"></span><span id="score"></span></div>
+    <div class="dots" id="dots"></div>
+    <div class="board" id="board"></div>
+    <div class="info"><span id="unitInfo"></span><span id="kindInfo"></span></div>
+    <div class="panel question" id="question"></div>
+    <div id="answerArea"></div>
+    <p id="msg" aria-live="polite"></p>
+  </section>
+
+  <section id="result" class="screen">
+    <h1 style="font-size:28px" id="resTitle">🎉 10もん クリア！</h1>
+    <div class="panel">
+      <div class="stars" id="resStars"></div>
+      <p class="center" id="resText" style="font-size:18px;margin:4px 0"></p>
+      <div id="resWrong"></div>
+    </div>
+    <div id="resEvents" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="panel bubble"><div class="who">🐱</div><div class="say" id="resSay"></div></div>
+    <button class="big" id="btnAgain">🔁 もういちど</button>
+    <button class="big ghost" id="btnTop">🏠 タイトルへ</button>
+  </section>
+
+  <section id="zukanScr" class="screen">
+    <div class="topbar"><button id="btnZukanBack">◀ もどる</button><span id="zukanCount"></span><span></span></div>
+    <h2>📜 じだい ずかん</h2>
+    <p class="note">せいかいした カードが じだいごとに たまるよ</p>
+    <div class="zukan" id="zukan"></div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const EDITION = "free";
+  const MAX_GRADE = EDITION === "full" ? 6 : 3;
+  const STORE_KEY = "rekishi_nihon_v1";   // 初版と同じ キー（v2 で なかみを うつしかえる）
+  const ROUND = 10;
+
+  // ===== どうぐ =====
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rb = (k, y) => `<ruby>${k}<rt>${y}</rt></ruby>`;
+  // ふりがな：《漢字=かんじ》
+  const mk = s => String(s).replace(/《([^=《》]+)=([^《》]+)》/g, "<ruby>$1<rt>$2</rt></ruby>");
+
+  // ===== じだい（ふるい じゅん。初版と 同じ 14） =====
+  // かんじ|よみ|えもじ|ようす|まめちしき
+  // 「戦国」は 室町時代の 後半と 安土桃山時代を まとめた もの（子ども むけ）
+  const ERAS = `縄文|じょうもん|🏺|どきを つくり、かりや さかなとりを して くらした|どきに なわの もようが ついて いるので「じょうもん」と いうよ。
+弥生|やよい|🌾|おこめづくりが さかんに なった|ねずみや しっけから おこめを まもる「たかゆか そうこ」が つくられたよ。
+古墳|こふん|⛰️|えらい ひとの おおきな おはか「こふん」が つくられた|こふんの まわりには、つちで つくった「はにわ」が ならべられたよ。
+飛鳥|あすか|🛕|しょうとくたいしが ほうりゅうじを たてた|ほうりゅうじは、いまも のこって いる せかいで いちばん ふるい きの たてもの だよ。
+奈良|なら|🙏|ならに おおきな だいぶつが つくられた|だいぶつは、ならの とうだいじに あるよ。
+平安|へいあん|📜|ひらがなが うまれ、きぞくが みやこで くらした|むらさきしきぶが「げんじものがたり」と いう ながい おはなしを かいたよ。
+鎌倉|かまくら|🗡️|さむらいが せいじを する ようになった|みなもとの よりともが、かまくらに さむらいの せいふ「ばくふ」を ひらいたよ。
+室町|むろまち|🏯|きらきらの きんかくじが たてられた|きんかくじを たてたのは「あしかが よしみつ」だよ。
+戦国|せんごく|⚔️|おだ のぶなが など、ぶしょうが くにを とりあって たたかった|このころ、ヨーロッパから「てっぽう」が つたわったよ。
+江戸|えど|🏮|とくがわの しょうぐんの もとで、ながい へいわが つづいた|こどもたちは「てらこや」で よみかきや そろばんを ならったよ。
+明治|めいじ|🚂|ちょんまげを やめ、きしゃが はしり はじめた|てがみを とどける「ゆうびん」の しくみも、このころ はじまったよ。
+大正|たいしょう|📻|ラジオの ほうそうが はじまった|カレーライスや コロッケが、みんなに にんきの たべものに なったよ。
+昭和|しょうわ|📺|テレビが いえに やってきた|1964ねんに とうきょうで オリンピックが ひらかれ、しんかんせんも はしりはじめたよ。
+平成・令和|へいせい・れいわ|📱|スマホで せかいと つながる ようになった|インターネットで、とおくの ひとと かおを みながら はなせる ように なったよ。`.split("\n").map((l, i) => {
+    const [k, y, e, fact, mame] = l.split("|");
+    const name = k.includes("・") ? `${rb("平成", "へいせい")}・${rb("令和", "れいわ")}` : `${rb(k, y)} じだい`;
+    return { i, k, y, e, fact, mame, name };
+  });
+  const ERA = new Map(ERAS.map(e => [e.k, e]));
+  ERA.set("平成", ERA.get("平成・令和")); ERA.set("令和", ERA.get("平成・令和"));
+
+  // ===== カードの データ（grades/g*.js が H() を よぶ） =====
+  // 1行 1まい：しゅるい|なまえ|よみ|じだい|年（西暦。わからない ものは 空）|せつめい（もんだい）|まめちしき|かかわる 人物（、で くぎる）|えもじ
+  const IT = [];
+  function H(g, txt) {
+    let n = 0;
+    txt.trim().split("\n").forEach(line => {
+      if (!line.trim()) return;
+      const [kind, name, yomi, era, year, desc, mame, rel, emo] = line.trim().split("|");
+      IT.push({ id: `g${g}_${n++}`, g, kind, name, yomi, era: ERA.get(era), year: year ? Number(year) : null, desc, mame, rel: rel ? rel.split("、") : [], emo });
+    });
+  }
+  // 1年生の カード（30まい）。せつめいは ひらがな（わかちがき）。なまえの 漢字は よみと いっしょに 出る
+// 1行 1まい：しゅるい|なまえ|よみ|じだい|年|せつめい|まめちしき|かかわる 人物|えもじ
+H(1, `
+どうぐ|土偶|どぐう|縄文||つちで つくった、ひとの かたちの にんぎょう|おまつりや おいのりに つかったと かんがえられて いるよ。||🗿
+くらし|貝塚|かいづか|縄文||むかしの ひとが たべた かいの からなどを すてた ところ|かいの ほかに、どうぶつの ほねや こわれた どきも みつかるよ。||🐚
+どうぐ|銅鐸|どうたく|弥生||かねのような かたちを した、どうで できた どうぐ|おまつりで つかったと かんがえられて いるよ。||🔔
+どうぐ|石包丁|いしぼうちょう|弥生||いねの ほを かりとる、いしで できた どうぐ|あなに ひもを とおして、ゆびに かけて つかったよ。||🌾
+どうぐ|はにわ|はにわ|古墳||おおきな おはかの まわりに ならべた、つちで つくった ひとや うまの かたちの もの|いえや ふねの かたちの ものも あるよ。||🐴
+かたち|前方後円墳|ぜんぽうこうえんふん|古墳||まえが しかく、うしろが まるい、かぎあなの かたちを した おおきな おはか|うえから みないと、かたちが わからないほど おおきいよ。||⛰️
+たてもの|法隆寺|ほうりゅうじ|飛鳥||しょうとくたいしが たてた、ならけんに ある おてら|いまも のこって いる せかいで いちばん ふるい きの たてものが あるよ。||🛕
+たてもの|奈良の大仏|ならの だいぶつ|奈良||とうだいじに ある、とても おおきな ほとけさま|すわって いても たかさが 15メートルくらい あるよ。||🙏
+たてもの|正倉院|しょうそういん|奈良||てんのうの たからものを しまって おいた、きで できた くら|いまも たくさんの たからものが のこって いるよ。||🏛️
+もじ|ひらがな|ひらがな|平安||かんじを くずして つくられた、にほんの もじ|「あ」は「《安=あん》」と いう かんじから できたよ。||✍️
+くらし|十二単|じゅうにひとえ|平安||きぞくの おんなの ひとが きた、なんまいも かさねた きもの|かさねた いろの くみあわせを たのしんだよ。||👘
+たてもの|平等院鳳凰堂|びょうどういん ほうおうどう|平安||10えんだまに えがかれて いる、いけの そばの おてらの たてもの|やねの うえに「ほうおう」と いう とりの かざりが あるよ。||🪙
+たてもの|鎌倉の大仏|かまくらの だいぶつ|鎌倉||うみの ちかくの まちに ある、そとに すわって いる おおきな ほとけさま|むかしは たてものの なかに あったけど、その たてものが なくなって そとに なったよ。||🧘
+どうぐ|金剛力士像|こんごうりきしぞう|鎌倉||とうだいじの もんの りょうがわに たつ、こわい かおの おおきな きの ぞう|うんけいたちが、とても みじかい あいだに ほったよ。||💪
+たてもの|金閣|きんかく|室町||きんぱくで きらきら ひかる、きょうとの おてらの たてもの|あしかが よしみつが たてたよ。||✨
+たてもの|銀閣|ぎんかく|室町||あしかが よしまさが たてた、おちついた かんじの おてらの たてもの|なまえは ぎんかく だけど、ぎんいろでは ないよ。||🌙
+どうぐ|鉄砲|てっぽう|戦国||ポルトガルの ひとが つたえた、ひなわで ひを つける じゅう|はじめに つたわったのは、かごしまけんの たねがしまだよ。||🔫
+たてもの|安土城|あづちじょう|戦国||おだ のぶながが みずうみの そばに たてた、たかい てんしゅの ある しろ|いまは いしがきだけが のこって いるよ。||🏯
+くらし|寺子屋|てらこや|江戸||こどもたちが よみかきや そろばんを ならった ところ|まちにも むらにも たくさん あったよ。||📖
+もの|浮世絵|うきよえ|江戸||きで つくった はんこで すった、まちの ひとや けしきの え|たくさん すれるので、まちの ひとも かう ことが できたよ。||🖼️
+しごと|飛脚|ひきゃく|江戸||てがみや にもつを、はしって とどけた しごとの ひと|とおい ところへは、なんにんかで じゅんばんに はしって はこんだよ。||🏃
+のりもの|鉄道|てつどう|明治||しんばしと よこはまの あいだに はじめて はしった、きしゃの みち|あるくと はんにちくらい かかる みちを、1じかんくらいで はしったよ。||🚂
+しくみ|郵便|ゆうびん|明治||きってを はって ポストに いれると、てがみを とどけて くれる しくみ|まえじま ひそかと いう ひとが はじめたよ。||📮
+どうぐ|ガス灯|ガスとう|明治||よるの まちを てらした、ガスで ひかる あかり|よこはまの まちに はじめて ついたよ。||🏮
+どうぐ|ラジオ|ラジオ|大正||ほうそうきょくから とどく こえや おんがくを きく きかい|さいしょの ほうそうは とうきょうで はじまったよ。||📻
+どうぐ|テレビ|テレビ|昭和||えと おとが とどく きかい。さいしょは しろと くろの えだった|はじめは とても たかくて、まちの ひろばで みんなで みたよ。||📺
+のりもの|新幹線|しんかんせん|昭和||とうきょうと しんおおさかの あいだを はしった、とても はやい でんしゃ|とうきょう オリンピックの すこし まえに はしりはじめたよ。||🚄
+たてもの|東京タワー|とうきょうタワー|昭和||テレビの でんぱを おくる ために たてられた、あかと しろの たかい とう|たかさは 333メートル だよ。||🗼
+どうぐ|スマートフォン|スマートフォン|平成||でんわも しゃしんも インターネットも できる、てのひらの コンピューター|ゆびで がめんを さわって つかうよ。||📱
+たてもの|東京スカイツリー|とうきょうスカイツリー|平成||テレビの でんぱを おくる、にほんで いちばん たかい とう|たかさは 634メートル。「むさし」と おぼえよう。||🏙️
+`);
+
+// 2年生の カード（30まい）。せつめいは 1年の漢字を使い、わかちがきに する
+// 1行 1まい：しゅるい|なまえ|よみ|じだい|年|せつめい|まめちしき|かかわる 人物|えもじ
+H(2, `
+どうぐ|縄文土器|じょうもんどき|縄文||なわを ころがした もようの ある、あつくて こげちゃいろの どき|木の みや 貝を にる ときに つかったよ。||🏺
+どうぐ|弥生土器|やよいどき|弥生||うすくて かたい、もようの すくない 赤っぽい どき|おこめを たくわえたり、にたり する ときに つかったよ。||🍶
+たてもの|高床倉庫|たかゆかそうこ|弥生||ゆかを たかく して、おこめを しまって おいた くら|ねずみが 入らないように、はしらに「ねずみがえし」が ついて いたよ。||🌾
+ひと|渡来人|とらいじん|古墳||うみを わたって ちゅうごくや ちょうせんから やって きて、ぎじゅつを つたえた 人びと|はたおりや、かたい どきの つくりかたなどを つたえたよ。||⛵
+できごと|遣隋使|けんずいし|飛鳥||ちゅうごくの「ずい」と いう くにに おくった つかい|おのの いもこが つかいとして うみを わたったよ。||🚢
+本|万葉集|まんようしゅう|奈良||天のうから 名もない 人まで、たくさんの 人の うたを あつめた 本|4500くらいの うたが 入って いるよ。||📚
+本|源氏物語|げんじものがたり|平安||むらさきしきぶが かいた、ひかるげんじと いう 人の 一生の ながい 本|せかいでも 早い じきの ながい 本として しられて いるよ。||📖
+本|枕草子|まくらのそうし|平安||せいしょうなごんが、まいにちの 中で 気づいた ことを かいた 本|「はるは あけぼの」と いう 文で はじまるよ。||🌸
+あそび|蹴鞠|けまり|平安||きぞくが なんにんかで 円に なり、かわの まりを 下に おとさないように けりあう あそび|まりを ける ときは「ありや」「おう」などと こえを かけたよ。||⚽
+たてもの|寝殿造|しんでんづくり|平安||きぞくの 大きな やしき。いくつもの たてものを ろうかで つなぎ、いけの ある にわが あった|まん中の 大きな たてものを「しんでん」と いったよ。||🏞️
+しくみ|鎌倉幕府|かまくらばくふ|鎌倉||みなもとの よりともが ひらいた、さむらいの せいふ|しょうぐんと さむらいは「ごおんと ほうこう」で むすばれて いたよ。||🗡️
+げいのう|能|のう|室町||おめんを つけて、ゆっくりと 文や うたに あわせて まう げき|かんあみと ぜあみの おやこが、いまの かたちに まとめたよ。||🎭
+たてもの|書院造|しょいんづくり|室町||たたみを しきつめ、しょうじや ふすま、とこのまの ある へやの つくり|いまの わしつの もとに なったよ。||🏠
+できごと|南蛮貿易|なんばんぼうえき|戦国||ポルトガルや スペインの ふねが きて、ものを うりかい した こと|きいとや てっぽう、ガラスなどが 入って きたよ。||⛵
+食べもの|カステラ|カステラ|戦国||ポルトガルの 人たちが つたえた、たまごと さとうを つかった おかし|ながさきの おかしとして しられて いるよ。||🍰
+げいのう|歌舞伎|かぶき|江戸||はでな けしょうと いしょうで、おどったり えんじたり する しばい|「いずもの おくに」と いう 女の 人の おどりが はじまりと いわれて いるよ。||🎎
+どうぐ|千歯こき|せんばこき|江戸||たくさんの てつの はに いねを ひっかけて、もみを とる 田んぼの どうぐ|それまでより ずっと 早く もみを とれるように なったよ。||🌾
+みち|東海道|とうかいどう|江戸||いまの とうきょうと きょうとを むすぶ、うみぞいの 大きな みち|とちゅうには 53の「しゅくば」が あったよ。||🛣️
+くらし|ざんぎり頭|ざんぎりあたま|明治||ちょんまげを きった、みじかい かみがた|「ざんぎりあたまを たたいて みれば ぶんめいかいかの 音が する」と うたわれたよ。||💇
+のりもの|人力車|じんりきしゃ|明治||人を のせて、人が ひいて はしる 二りんの 車|日本で かんがえだされて、がいこくにも つたわったよ。||🛺
+たてもの|富岡製糸場|とみおかせいしじょう|明治||かいこの まゆから きいとを つくる、ぐんまけんの 大きな こうじょう|いまは せかい いさんに なって いるよ。||🏭
+食べもの|キャラメル|キャラメル|大正||ぎゅうにゅうと さとうを につめた、はこ入りの あまい おかし|はこ入りの ものが うりだされて、子どもたちに 大人気に なったよ。||🍬
+たてもの|甲子園球場|こうしえんきゅうじょう|大正||ひょうごけんに できた、こうこうやきゅうで ゆうめいな 大きな やきゅうじょう|つたで おおわれた かべが ゆうめいだよ。||⚾
+できごと|東京オリンピック|とうきょうオリンピック|昭和||アジアで はじめて、日本の とうきょうで ひらかれた オリンピック|女子バレーボールの チームが 金メダルを とったよ。||🏅
+どうぐ|電気洗濯機|でんきせんたくき|昭和||水と せんざいを 入れて、きかいで ふくを あらう どうぐ|れいぞうこ・テレビと ならんで「さんしゅの じんぎ」と よばれたよ。||🧺
+どうぐ|黒電話|くろでんわ|昭和||すう字の 円い ばんを ゆびで まわして かける、くろい でんわ|でんわ きは いえに 一つで、みんなで つかったよ。||☎️
+食べもの|カップめん|カップめん|昭和||ようきに おゆを 入れて 3ぷんくらい まつと たべられる めん|はじめて うりだされた のは 1971年だよ。||🍜
+できごと|大阪万博|おおさかばんぱく|昭和||大さかで ひらかれた、日本で はじめての ばんこくはくらんかい|おかもと たろうが つくった「たいようの とう」が いまも のこって いるよ。||🎡
+しくみ|インターネット|インターネット|平成||せかい中の コンピューターを つないで、じょうほうを やりとり する しくみ|メールや どうがで、とおくの 人と すぐに つながれるよ。||🌐
+どうぐ|デジタルカメラ|デジタルカメラ|平成||フィルムを つかわずに、とった しゃしんを すぐに 見られる カメラ|とった しゃしんを、パソコンに 入れて 見られるように なったよ。||📷
+`);
+
+// 3年生の カード（30まい）。人物・みやこ・いせきなど。せつめいは 1・2年の漢字を使い、わかちがきは しない
+// 1行 1まい：しゅるい|なまえ|よみ|じだい|年|せつめい|まめちしき|かかわる 人物|えもじ
+H(3, `
+いせき|三内丸山遺跡|さんないまるやまいせき|縄文||青森けんにある、大きな村のあと。六本の 大きな 木の はしらの あとが 見つかった|たくさんの 人が、1500年くらいの 長い 間 くらしていたと 考えられているよ。||🌲
+いせき|吉野ヶ里遺跡|よしのがりいせき|弥生||さがけんにある、まわりを ほりと さくで かこんだ 大きな むらのあと|むらどうしの あらそいに そなえて、見はりの やぐらも あったよ。||🛡️
+もの|金印|きんいん|弥生||中国の こうていから おくられた、金で できた はんこ|「かんの わの なの こくおう」と ほられているよ。ふくおかけんの しかのしまで 見つかったよ。||🥇
+人物|卑弥呼|ひみこ|弥生||うらないで 30ほどの 国を まとめた「やまたいこく」の 女王|中国の 古い 本に 書かれているよ。||👑
+くに|ヤマト王権|やまとおうけん|古墳||今の なら・大さかの あたりの 王を 中心に、かくちの ごうぞくが まとまって できた 国の しくみ|大きな こふんは、この 王たちの おはかだと 考えられているよ。||⛰️
+人物|聖徳太子|しょうとくたいし|飛鳥||すいこ天のうを たすけ、お寺を たてたり、国の きまりを 作ったりした 人|一どに 10人の 話を 聞き分けたと いう 話が のこっているよ。||🛕
+みやこ|平城京|へいじょうきょう|奈良||中国の みやこを 手本に、ごばんの 目のように 道を ならべて 作った、東大寺の 大《仏=ぶつ》の ころの みやこ|今の なら市に あったよ。||🏯
+人物|聖武天皇|しょうむてんのう|奈良||ほとけの 力で 国を まもろうと、東大寺に 大きな ほとけさまを 作らせた 天のう|ぜんこくに「こくぶんじ」と いう お寺も たてさせたよ。||🙏
+人物|鑑真|がんじん|奈良||何ども 船が しっぱいし、目が 見えなく なっても 中国から 日本に わたってきた おぼうさん|ならに「とうしょうだいじ」を ひらいたよ。||⛵
+みやこ|平安京|へいあんきょう|平安||今の 京とに 作られ、1000年 あまり つづいた みやこ|「なくよ うぐいす へいあんきょう」と 年を おぼえるよ。||⛩️
+人物|紫式部|むらさきしきぶ|平安||天のうの きさきに つかえ、「げんじものがたり」を 書いた 女の人|1000年 いじょう 前に 書かれた この 本は、今では せかいの たくさんの ことばに やくされているよ。||📖
+人物|清少納言|せいしょうなごん|平安||天のうの きさきに つかえ、「まくらのそうし」を 書いた 女の人|気づいた ことを 思いのままに 書く「ずいひつ」の はじまりと いわれるよ。||🌸
+人物|平清盛|たいらのきよもり|平安||さむらいとして はじめて、せいじの 一番 上の やくに ついた 人|中国の「そう」と ぼうえきを して、国を ゆたかに しようと したよ。||⚓
+人物|源頼朝|みなもとのよりとも|鎌倉||へいしを たおした あと、さむらいの せいふを ひらいて、はじめて 本かくてきに さむらいの よを 作った 人|弟の よしつねは、へいしとの たたかいで かつやく したよ。||🗡️
+人物|足利義満|あしかがよしみつ|室町||きんかくを たてた しょうぐん|中国の「みん」との ぼうえきで、国を ゆたかに したよ。||✨
+人物|一休|いっきゅう|室町||とんちで ゆうめいな おぼうさん。きんかくの ころより 少し あとの 人|はしの「はし」を わたらず「まん中」を 通った 話が 知られているよ。||🧠
+人物|雪舟|せっしゅう|室町||すみの こさで 山や 川を かく「すいぼくが」を 大せいさせた 人|子どもの ころ、なみだで ねずみの 絵を かいたと いう 話が あるよ。||🖌️
+人物|織田信長|おだのぶなが|戦国||おわりの 国から 出て、天下 とういつを すすめた ぶしょう|てっぽうを たくさん つかって、たたかいに かったよ。||⚔️
+人物|豊臣秀吉|とよとみひでよし|戦国||のうみんの 生まれから 天下を とういつした ぶしょう|大さかに 大きな お《城=しろ》を きずいたよ。||🏯
+たてもの|大阪城|おおさかじょう|戦国||とよとみ ひでよしが きずいた、大さかの 大きな お《城=しろ》|今の てんしゅかくは、しょうわの はじめに たてなおした ものだよ。||🏯
+人物|徳川家康|とくがわいえやす|江戸||せきがはらの たたかいに かって ばくふを ひらき、260年 あまり つづく へいわの もとを 作った しょうぐん|しずおかけんの 人たちは「いえやすこう」と よんで したしんでいるよ。||🏮
+たてもの|日光東照宮|にっこうとうしょうぐう|江戸||とくがわ いえやすを まつる、きらびやかな じんじゃ|「見ざる・言わざる・聞かざる」の 三びきの さるの ほりものが あるよ。||🐒
+人物|松尾芭蕉|まつおばしょう|江戸||「古池や かわず とびこむ 水の 音」を よんだ はいくの 名人|東北を たびして「おくの ほそ道」を 書いたよ。||🐸
+人物|葛飾北斎|かつしかほくさい|江戸||「ふがく 三十六けい」で 大きな なみと ふじ山を えがいた 絵し|90さいちかくまで 絵を かきつづけたよ。||🌊
+人物|伊能忠敬|いのうただたか|江戸||日本中を 歩いて はかり、とても 正かくな 日本の 地図を 作った 人|50さいを すぎてから 天文学を 学び はじめたよ。||🗾
+人物|福沢諭吉|ふくざわゆきち|明治||「がくもんの すすめ」を 書き、学ぶことの 大切さを といた 人|けいおうぎじゅくを ひらいたよ。||📘
+たてもの|東京駅|とうきょうえき|大正||赤い れんがで できた、東京の 大きな えき|2012年に、できた ときの すがたに もどしたよ。||🚉
+できごと|テレビアニメ|テレビアニメ|昭和||毎週 テレビで 見られる アニメが はじまった こと|てづか おさむの「てつわん アトム」が 30分の テレビアニメの はじまりだよ。||📺
+できごと|長野オリンピック|ながのオリンピック|平成||日本の 長のけんで ひらかれた、冬の オリンピック|スキーの ジャンプで、日本チームが 金メダルを とったよ。||⛷️
+たてもの|明石海峡大橋|あかしかいきょうおおはし|平成||ひょうごけんの 本しゅうと あわじしまを むすぶ、せかい トップクラスの 長い つりばし|はしらと はしらの 間が 2000メートルちかく あるよ。||🌉
+`);
+
+
+  const BY_ID = new Map(IT.map(x => [x.id, x]));
+  const BY_NAME = new Map(IT.map(x => [x.name, x]));
+  const inGrade = g => IT.filter(x => x.g === g);
+  const upTo = g => IT.filter(x => x.g <= g);
+  const hasKanji = s => /[一-龥々]/.test(s);
+  const face = it => hasKanji(it.name) ? `${it.name}<small>${it.yomi}</small>` : it.name;
+  const plainName = it => hasKanji(it.name) ? `${it.name}（${it.yomi}）` : it.name;
+  const KIND_ASK = { 人物: "この 人は だれ？", できごと: "この できごとは どれ？", たてもの: "この たてものは どれ？", 文化: "これは どれ？" };
+  const eraDist = (a, b) => Math.abs(a.era.i - b.era.i);
+
+  function opts4(v, cands, backup = []) {
+    const seen = new Set([String(v)]), out = [];
+    for (const list of [shuffle(cands.slice()), shuffle(backup.slice())]) for (const c of list) {
+      const s = String(c);
+      if (out.length < 3 && c !== undefined && c !== "" && !seen.has(s)) { seen.add(s); out.push(c); }
+    }
+    return shuffle([v, ...out]);
+  }
+
+  // ===== 保存（初版 → v2） =====
+  function loadStore() {
+    let s;
+    try { s = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { s = {}; }
+    if (s.v !== 2) {
+      // 初版: { best: {ate, order, sugoroku}, zukan: [じだいの番号], sound }
+      s = { v: 2, eras: Array.isArray(s.zukan) ? s.zukan.filter(i => ERAS[i]) : [], sound: s.sound, legacy: s.best ? { best: s.best } : undefined,
+        cards: [], u: {}, nigate: {}, unlocked: 1, grade: 1, best: {}, rounds: 0, sugoBest: s.best && s.best.sugoroku || 0 };
+    }
+    s.u = s.u || {}; s.best = s.best || {}; s.nigate = s.nigate || {}; s.eras = s.eras || [];
+    s.cards = (s.cards || []).filter(id => BY_ID.has(id) || /^g[4-6]_/.test(id));
+    s.unlocked = Math.min(Math.max(1, s.unlocked || 1), MAX_GRADE);
+    s.grade = Math.min(Math.max(1, s.grade || 1), s.unlocked);
+    return s;
+  }
+  const store = loadStore();
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 保存できなくても遊べる */ } };
+  let soundOn = store.sound !== false;
+
+  // ===== 効果音 =====
+  let ac = null;
+  function beep(notes) {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+      let t = ac.currentTime;
+      for (const [f, d, type] of notes) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type || "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+        t += d * 0.85;
+      }
+    } catch (e) { /* 音が出せない環境でも続行 */ }
+  }
+  const SFX = {
+    tap: () => beep([[660, .08, "triangle"]]), pick: () => beep([[880, .06, "triangle"]]), right: () => beep([[784, .12], [988, .12], [1319, .2]]),
+    wrong: () => beep([[330, .15, "triangle"], [262, .2, "triangle"]]),
+    clear: () => beep([[523, .14], [659, .14], [784, .14], [1047, .14], [1319, .35]]), up: () => beep([[523, .1], [784, .1], [1047, .1], [1568, .35]])
+  };
+
+  // ===== もんだいの つくりかた =====
+  function target(list) {
+    const ng = list.filter(x => store.nigate[x.id]);
+    if (ng.length && Math.random() < 0.4) return pick(ng);
+    const notYet = list.filter(x => !store.cards.includes(x.id));
+    return notYet.length && Math.random() < 0.6 ? pick(notYet) : pick(list);
+  }
+  // 学年で あつかう じだい（4年 縄文〜平安・5年 鎌倉〜江戸・6年 明治〜令和）。1〜3年は ぜんぶ
+  const ERA_RANGE = { 4: [0, 5], 5: [6, 9], 6: [10, 13] };
+  const gradeEras = g => ERA_RANGE[g] ? ERAS.slice(ERA_RANGE[g][0], ERA_RANGE[g][1] + 1) : ERAS;
+  // a と b の 古い・新しいが はっきり 決まるか（年が ある ものは 年の 差、ない ものは じだいの ちがいで）
+  // gap は 年の 差。人物は 生きた 年に はばが あるので pp 年 よけいに はなす
+  function gapOk(a, b, gap, pp = 30) {
+    if (a.year != null && b.year != null) return Math.abs(a.year - b.year) >= gap + ((a.kind === "人物" || b.kind === "人物") ? pp : 0);
+    return (a.era || a).i !== (b.era || b).i;
+  }
+  const timeKey = x => x.year != null ? x.year : (x.era || x).i * 1000 - 100000;   // ならべかえ用（年の ない ものは じだいの じゅん）
+
+  const Q = {
+    // せつめい → じだい
+    jidai(g, lv) {
+      const items = lv === 5 ? upTo(g) : inGrade(g);
+      const pool = g <= 3 && lv <= 2 ? [...items, ...ERAS.map(e => ({ id: "era" + e.i, era: e, desc: e.fact, emo: e.e, mame: e.mame, isEra: true }))] : items;
+      const it = target(pool), e = it.era;
+      const minD = lv === 1 ? 3 : lv === 2 ? 2 : 1;
+      const near = ERAS.filter(x => x !== e && Math.abs(x.i - e.i) >= minD && (lv < 4 || Math.abs(x.i - e.i) <= 3));
+      const opts = opts4(e.i, near.map(x => x.i), ERAS.filter(x => x !== e).map(x => x.i));
+      return { t: "choice", text: `${lv <= 3 ? `<div class="e">${it.emo}</div>` : ""}<div class="f">${mk(it.desc)}</div><div class="ask">どの じだいの ことかな？</div>`,
+        ans: opts.indexOf(e.i), opts: opts.map(i => ERAS[i].name), key: "j" + it.id, it };
+    },
+    // せつめい → なまえ
+    nani(g, lv) {
+      const all = upTo(g), pool = lv === 5 ? all : inGrade(g);
+      const it = target(pool);
+      const others = all.filter(x => x.id !== it.id && x.name !== it.name);
+      const same = others.filter(x => x.kind === it.kind);
+      const cands = lv === 1 ? others.filter(x => eraDist(x, it) >= 2) : lv === 2 ? same : lv === 3 ? same.filter(x => eraDist(x, it) <= 3) : same.filter(x => eraDist(x, it) <= 1);
+      const opts = opts4(it.id, cands.map(x => x.id), same.map(x => x.id).concat(others.map(x => x.id)));
+      return { t: "choice", text: `${lv === 1 ? `<div class="e">${it.emo}</div>` : ""}<div class="f">${mk(it.desc)}</div><div class="ask">${KIND_ASK[it.kind] || "これは なに？"}</div>`,
+        ans: opts.indexOf(it.id), opts: opts.map(id => face(BY_ID.get(id))), key: "n" + it.id, it };
+    },
+    // ふるい じゅんに ならべる
+    order(g, lv) {
+      const n = lv === 1 ? 3 : 4;
+      let src;
+      if (lv <= 2 && g <= 3) src = gradeEras(g).map(e => ({ id: "era" + e.i, name: e.k, era: e, eraObj: true, year: null, emo: e.e, mame: e.mame }));
+      else src = lv === 5 && g >= 4 ? upTo(g).filter(x => x.year != null) : lv === 5 ? upTo(g) : inGrade(g);
+      // 6年（明治〜令和）は 150年ほどしか ないので、年の 差を ちぢめる（ぜんぶの 時代から 出す レベル5は そのまま）
+      const sc = g === 6 && lv < 5 ? 0.25 : 1;
+      const gap = g <= 3 ? 0 : Math.round((lv <= 2 ? 150 : lv === 3 ? 60 : lv === 4 ? 25 : 8) * sc), pp = Math.round(30 * sc);
+      for (let tries = 0; tries < 50; tries++) {
+        const chosen = [];
+        for (const x of shuffle(src.slice())) {
+          if (chosen.every(c => gapOk(c, x, gap, pp))) chosen.push(x);
+          if (chosen.length === n) break;
+        }
+        if (chosen.length === n) {
+          const sorted = chosen.slice().sort((a, b) => timeKey(a) - timeKey(b));
+          return { t: "order", text: `<div class="f">ふるい じゅんに タップしてね</div><div class="ask">いちばん むかしの ものから じゅんばんに</div>`,
+            cards: chosen, sorted, showEmo: lv <= 3, key: "o" + chosen.map(c => c.id).sort().join(","), it: sorted[0] };
+        }
+      }
+      throw new Error("order: カードが そろわない");
+    },
+    // 年 ←→ できごと（4年から）
+    nendai(g, lv) {
+      const all = upTo(g).filter(x => x.year != null && x.kind !== "人物");
+      const pool = (lv === 5 ? all : all.filter(x => x.g === g));
+      const it = target(pool), y = it.year;
+      const gap = [0, 200, 100, 50, 20, 6][lv];
+      if (lv >= 4 && Math.random() < 0.5) {
+        // ○年に おきたのは？（年が はなれた ものだけ まぜる）
+        const cands = all.filter(x => x.id !== it.id && Math.abs(x.year - y) >= gap);
+        const opts = opts4(it.id, cands.map(x => x.id));
+        return { t: "choice", long: true, text: `<div class="big-n">${y}年</div><div class="ask">この 年の できごとは どれ？</div>`,
+          ans: opts.indexOf(it.id), opts: opts.map(id => face(BY_ID.get(id))), key: "y2" + it.id, it };
+      }
+      const fake = [];
+      for (let k = 1; fake.length < 8 && k < 40; k++) for (const s of [1, -1]) { const v = y + s * k * gap; if (v > 0 && v <= 2030) fake.push(v); }
+      const opts = opts4(y, shuffle(fake.slice(0, 6)));
+      return { t: "choice", text: `<div class="e">${lv <= 2 ? it.emo : ""}</div><div class="f">${face(it).replace("<small>", "<br><small>")}</div><div class="ask">なん年の できごと？</div>`,
+        ans: opts.indexOf(y), opts: opts.map(v => `${v}年`), key: "y" + it.id, it };
+    },
+    // できごと・文化 → かかわる 人物（4年から）
+    kankei(g, lv) {
+      const all = upTo(g);
+      const pool = (lv === 5 ? all : inGrade(g)).filter(x => x.rel.length && x.kind !== "人物");
+      const it = target(pool), who = BY_NAME.get(pick(it.rel));
+      const people = all.filter(x => x.kind === "人物" && !it.rel.includes(x.name));
+      const cands = lv <= 2 ? people.filter(x => eraDist(x, it) >= 2) : lv === 3 ? people.filter(x => eraDist(x, it) <= 2) : people.filter(x => eraDist(x, it) <= 1);
+      const opts = opts4(who.id, cands.map(x => x.id), people.map(x => x.id));
+      return { t: "choice", text: `${lv <= 2 ? `<div class="e">${it.emo}</div>` : ""}<div class="f">${face(it).replace("<small>", "<br><small>")}</div><div class="ask">かかわりの ふかい 人物は だれ？</div>`,
+        ans: opts.indexOf(who.id), opts: opts.map(id => face(BY_ID.get(id))), key: "k" + it.id + who.id, it, who };
+    }
+  };
+  const UNIT_DEFS = [
+    { id: "jidai", name: "じだい あて", desc: "せつめいから じだいを えらぶ", from: 1 },
+    { id: "nani", name: "なに あて", desc: "せつめいから なまえを えらぶ", from: 1 },
+    { id: "order", name: "ならべかえ", desc: "ふるい じゅんに タップ", from: 1 },
+    { id: "nendai", name: "ねんだい", desc: "できごとと 年を むすぶ", from: 4 },
+    { id: "kankei", name: "人物と できごと", desc: "できごとに かかわった 人物", from: 4 }
+  ];
+  const UNITS = [];
+  for (let g = 1; g <= 6; g++) if (inGrade(g).length) for (const d of UNIT_DEFS) if (g >= d.from) UNITS.push({ id: `g${g}_${d.id}`, kind: d.id, grade: g, name: d.name, desc: d.desc, gen: lv => Q[d.id](g, lv) });
+  const GRADES = [1, 2, 3, 4, 5, 6].map(g => ({ g, units: UNITS.filter(u => u.grade === g), n: inGrade(g).length }));
+
+  // ===== むずかしさ（もんだいの しゅるいごとに レベル 1〜5） =====
+  const unitState = id => (store.u[id] = store.u[id] || { lv: 1, win: [] });
+  function recordResult(unit, firstTry) {
+    const s = unitState(unit.id);
+    s.win.push(firstTry ? 1 : 0);
+    s.miss = firstTry ? 0 : 1;
+    if (s.win.length >= 5) {
+      const ok = s.win.reduce((a, b) => a + b, 0);
+      if (ok >= 4 && s.lv < 5) { s.lv++; s.win = []; return +1; }
+      if (ok <= 1 && s.lv > 1) { s.lv--; s.win = []; return -1; }
+      s.win.shift();
+    }
+    return 0;
+  }
+  const gradeProgress = g => { const us = GRADES[g - 1].units; return us.length ? us.filter(u => unitState(u.id).lv >= 3).length / us.length : 0; };
+  function checkUnlock() {
+    if (store.unlocked < MAX_GRADE && gradeProgress(store.unlocked) >= 0.7) { store.unlocked++; return store.unlocked; }
+    return 0;
+  }
+  function pickUnit(g) {
+    const us = GRADES[g - 1].units;
+    const w = us.map(u => { const s = unitState(u.id); return (6 - s.lv) + (s.miss ? 3 : 0); });
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < us.length; i++) { r -= w[i]; if (r < 0) return us[i]; }
+    return us[us.length - 1];
+  }
+
+  // ===== 画面 =====
+  const $ = id => document.getElementById(id);
+  const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); };
+  const starsHtml = n => [0, 1, 2].map(k => k < n ? "⭐" : '<span class="off">⭐</span>').join("");
+  const starsFor = (ok, n) => ok >= Math.ceil(n * 0.9) ? 3 : ok >= Math.ceil(n * 0.6) ? 2 : 1;
+  const lvDots = lv => "●".repeat(lv) + "○".repeat(5 - lv);
+  const PRAISE = ["せいかい！", "すごい！", "やったね！", "ばっちり！", "さすが！"];
+  const RETRY = ["おしい！ もういちど。", "だいじょうぶ、よく よんでみてね。", "もういちど ちょうせん！"];
+
+  function gradeButtons(boxId, onPick, sel) {
+    const box = $(boxId); box.innerHTML = "";
+    for (let g = 1; g <= 6; g++) {
+      const b = document.createElement("button");
+      const has = g <= MAX_GRADE && GRADES[g - 1].units.length, open = has && g <= store.unlocked;
+      b.className = !has || !open ? "lock" : g === sel ? "sel" : "";
+      b.innerHTML = `${g}ねんせい<small>${!has ? "じゅんびちゅう" : !open ? "🔒" : `${GRADES[g - 1].n}まい・${Math.round(gradeProgress(g) * 100)}%`}</small>`;
+      b.setAttribute("aria-pressed", g === sel);
+      b.onclick = () => {
+        SFX.tap();
+        const note = $(boxId === "grades" ? "gradeNote" : "unitGradeName");
+        if (!has) { note.textContent = "4〜6ねんせいの「かんぜんばん」は じゅんびちゅう だよ。"; return; }
+        if (!open) { note.textContent = `${g - 1}ねんせいの もんだいの 7わりを レベル3に すると ひらくよ。`; return; }
+        onPick(g);
+      };
+      box.appendChild(b);
+    }
+  }
+  function renderTitle() {
+    gradeButtons("grades", g => { store.grade = g; save(); renderTitle(); }, store.grade);
+    const g = store.grade, got = inGrade(g).filter(x => store.cards.includes(x.id)).length;
+    $("gradeNote").textContent = `${g}ねんせい：カード ${got} / ${GRADES[g - 1].n}まい・レベル3いじょう ${Math.round(gradeProgress(g) * 100)}%`;
+    $("btnSound").textContent = soundOn ? "🔊 おと：あり" : "🔈 おと：なし";
+  }
+  function renderUnits() {
+    const g = store.grade;
+    gradeButtons("grades2", gg => { store.grade = gg; save(); renderUnits(); }, g);
+    $("unitGradeName").textContent = `${g}ねんせいの もんだい`;
+    const box = $("unitList"); box.innerHTML = "";
+    GRADES[g - 1].units.forEach(u => {
+      const b = document.createElement("button"), lv = unitState(u.id).lv;
+      b.className = "unit"; b.dataset.id = u.id;
+      b.innerHTML = `<span>${u.name}<small>${u.desc}</small></span><span class="lvdots">レベル${lv}<br>${lvDots(lv)}</span>`;
+      b.onclick = () => { SFX.tap(); start({ unit: u }); };
+      box.appendChild(b);
+    });
+    show("unitSel");
+  }
+  function renderZukan() {
+    const box = $("zukan"); box.innerHTML = "";
+    $("zukanCount").textContent = `カード ${store.cards.filter(id => BY_ID.has(id)).length} / ${IT.length}`;
+    ERAS.forEach(e => {
+      const got = IT.filter(x => x.era === e && store.cards.includes(x.id));
+      const ok = got.length || store.eras.includes(e.i);
+      const all = IT.filter(x => x.era === e).length;
+      const d = document.createElement("div");
+      d.className = "zk" + (ok ? "" : " lock");
+      d.innerHTML = `<div class="hd"><div class="pic">${e.e}</div><div><b>${e.i + 1}. ${ok ? e.name : "？？？ じだい"}</b>${all ? `<small>（${got.length}/${all}まい）</small>` : ""}<p>${ok ? `${e.fact}。` : "せいかいすると のるよ"}</p></div></div>`
+        + (got.length ? `<div class="got">${got.map(x => `<span>${x.emo} ${hasKanji(x.name) ? rb(x.name, x.yomi) : x.name}</span>`).join("")}</div>` : "");
+      box.appendChild(d);
+    });
+    show("zukanScr");
+  }
+
+  // ===== ゲーム =====
+  let st = null, timer = 0;
+  const SUGO = { id: "sugoroku", name: "すごろく", grade: 0 };
+  function start(opt) {
+    clearTimeout(timer);
+    const sugo = opt.unit === SUGO;
+    st = { opt, sugo, grade: opt.unit && !sugo ? opt.unit.grade : store.grade, i: 0, ok: 0, streak: 0, events: [], wrongs: [], res: [], keys: [], cards0: store.cards.length,
+      n: sugo ? ERAS.length - 1 : ROUND };
+    const wk = sugo || st.grade <= 2;
+    $("game").classList.toggle("wk", wk); $("result").classList.toggle("wk", wk);
+    show("game"); nextQuestion();
+  }
+  function renderDots() {
+    $("dots").style.display = st.sugo ? "none" : "";
+    $("dots").innerHTML = Array.from({ length: st.n }, (_, k) => `<span class="${k < st.i ? (st.res[k] ? "ok" : "miss") : k === st.i ? "now" : ""}"></span>`).join("");
+    const b = $("board");
+    b.style.display = st.sugo ? "" : "none";
+    if (st.sugo) b.innerHTML = ERAS.map((e, k) => `<span class="${k < st.i ? "done" : k === st.i ? "now" : ""}">${k <= st.i ? e.e : ""}</span>`).join("");
+  }
+  function sugoQ(i) {
+    const cur = ERAS[i], nx = ERAS[i + 1];
+    const opts = opts4(nx.i, ERAS.filter(x => x !== nx && x !== cur).map(x => x.i));
+    return { t: "choice", text: `<div class="e">${cur.e}</div><div class="f">いまは ${cur.name}</div><div class="ask">つぎの じだいは どれかな？</div>`,
+      ans: opts.indexOf(nx.i), opts: opts.map(k => ERAS[k].name), key: "s" + i, it: { id: "era" + nx.i, era: nx, desc: nx.fact, mame: nx.mame, emo: nx.e, isEra: true } };
+  }
+  function nextQuestion() {
+    let unit = null, lv = 0, q;
+    if (st.sugo) q = sugoQ(st.i);
+    else {
+      unit = st.opt.unit || pickUnit(st.grade);
+      lv = Math.min(5, unitState(unit.id).lv + (st.streak >= 3 ? 1 : 0));
+      q = unit.gen(lv);
+      for (let n = 0; st.keys.includes(q.key) && n < 20; n++) q = unit.gen(lv);
+    }
+    st.keys.push(q.key);
+    st.q = q; st.unit = unit; st.lv = lv; st.missed = false; st.tries = 0; st.locked = false; st.picked = [];
+    $("qno").textContent = st.sugo ? `${st.i + 1} / ${st.n}` : `もんだい ${st.i + 1}/${st.n}`;
+    $("score").textContent = `⭐ ${st.ok}`;
+    $("unitInfo").textContent = st.sugo ? "タイムマシン すごろく" : `${unit.grade}ねん・${unit.name}・レベル${lv}`;
+    $("kindInfo").textContent = q.it && q.it.kind ? q.it.kind : "";
+    $("msg").textContent = ""; $("msg").className = "";
+    renderDots();
+    $("question").innerHTML = q.text;
+    const area = $("answerArea"); area.innerHTML = "";
+    if (q.t === "order") {
+      const box = document.createElement("div"); box.className = "cards";
+      q.cards.forEach((c, k) => {
+        const b = document.createElement("button");
+        b.className = "card"; b.dataset.id = c.id;
+        const nm = c.eraObj ? c.era.name : face(c);
+        b.innerHTML = `<span class="k">${k + 1}</span>${q.showEmo ? `<span class="ce">${c.emo}</span>` : ""}<span>${nm}</span><span class="num"></span>`;
+        b.onclick = () => tapCard(c, b);
+        box.appendChild(b);
+      });
+      area.appendChild(box);
+      return;
+    }
+    const box = document.createElement("div"); box.className = "choices";
+    q.opts.forEach((v, k) => {
+      const b = document.createElement("button");
+      b.className = "choice"; b.dataset.k = k;
+      b.innerHTML = `<span class="k">${k + 1}</span>${v}`;
+      b.onclick = () => choose(k, b);
+      box.appendChild(b);
+    });
+    area.appendChild(box);
+  }
+  function mameOf(q) {
+    if (q.t === "order") return q.sorted.map(c => `${c.emo} ${c.eraObj ? c.era.name : (hasKanji(c.name) ? rb(c.name, c.yomi) : c.name)}${c.year != null ? `（${c.year}年）` : ""}`).join(" → ");
+    const it = q.it;
+    if (it.isEra) return `${it.emo} ${it.era.name}：${it.desc}。<span class="mame">💡 ${it.mame}</span>`;
+    return `${it.emo} ${hasKanji(it.name) ? rb(it.name, it.yomi) : it.name}（${it.era.name}${it.year != null ? `・${it.year}年` : ""}）<span class="mame">💡 ${mk(it.mame)}</span>`;
+  }
+  function choose(k, b) {
+    if (st.locked || b.disabled) return;
+    if (k === st.q.ans) { b.classList.add("right"); correct(); }
+    else { b.classList.add("wrong"); b.disabled = true; wrong(); }
+  }
+  function tapCard(c, b) {
+    if (st.locked || b.classList.contains("picked")) return;
+    const want = st.q.sorted[st.picked.length];
+    if (c === want) {
+      st.picked.push(c); SFX.pick();
+      b.classList.add("picked"); b.querySelector(".num").textContent = st.picked.length;
+      if (st.picked.length === st.q.cards.length) correct();
+    } else { b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); wrong("もっと むかしの ものが あるよ。"); }
+  }
+  // ずかんに のせる カード（その もんだいの こたえの もの）
+  function cardsOf(q) {
+    if (q.t === "order") return q.cards.filter(c => !c.eraObj && c.g);
+    const out = [];
+    if (q.it && !q.it.isEra) out.push(q.it);
+    if (q.who) out.push(q.who);
+    return out;
+  }
+  function correct() {
+    st.locked = true;
+    const first = !st.missed, q = st.q;
+    st.res[st.i] = first;
+    if (first) {
+      st.ok++; st.streak++;
+      cardsOf(q).forEach(x => { delete store.nigate[x.id]; if (!store.cards.includes(x.id)) store.cards.push(x.id); });
+    } else st.streak = 0;
+    const er = q.t === "order" ? q.sorted.map(c => c.era.i) : q.it && q.it.era ? [q.it.era.i] : [];
+    er.forEach(i => { if (!store.eras.includes(i)) store.eras.push(i); });
+    if (st.unit) {
+      const ch = recordResult(st.unit, first);
+      if (ch > 0) st.events.push({ up: true, text: `⬆ ${st.unit.grade}ねん「${st.unit.name}」が レベル${unitState(st.unit.id).lv}に！` });
+    }
+    save();
+    $("score").textContent = `⭐ ${st.ok}`;
+    document.querySelectorAll(".choice").forEach(x => x.disabled = true);
+    if (st.sugo) { st.i++; renderDots(); st.i--; }
+    $("msg").innerHTML = `${pick(PRAISE)} ${mameOf(q)}`; $("msg").className = "good";
+    SFX.right();
+    timer = setTimeout(nextQ, 2600);
+  }
+  function nextQ() { clearTimeout(timer); st.i++; st.i >= st.n ? finish() : nextQuestion(); }
+  function wrong(text) {
+    const q = st.q;
+    if (!st.missed) { cardsOf(q).forEach(x => { store.nigate[x.id] = (store.nigate[x.id] || 0) + 1; if (!st.wrongs.includes(x)) st.wrongs.push(x); }); save(); }
+    st.missed = true; st.tries++; st.streak = 0;
+    if (st.tries >= 2 && q.it && q.it.era && q.t !== "order") $("msg").innerHTML = `ヒント：${q.it.era.e} ${q.it.era.name}の ころの ことだよ。`;
+    else $("msg").textContent = text || pick(RETRY);
+    $("msg").className = "bad";
+    SFX.wrong();
+  }
+  function finish() {
+    const s = starsFor(st.ok, st.n);
+    const key = st.sugo ? "sugoroku" : st.opt.unit ? st.opt.unit.id : `adv_g${st.grade}`;
+    if (s > (store.best[key] || 0)) store.best[key] = s;
+    if (!st.sugo) store.rounds = (store.rounds || 0) + 1;
+    const ug = st.sugo ? 0 : checkUnlock();
+    if (ug) st.events.push({ up: true, text: `🔓 ${ug}ねんせいの もんだいが ひらいたよ！` });
+    else if (!st.sugo && EDITION === "free" && store.unlocked === MAX_GRADE && gradeProgress(MAX_GRADE) >= 0.7) st.events.push({ text: "🏆 3ねんせいまで クリア！ 4〜6ねんせいの「かんぜんばん」は じゅんびちゅう だよ。" });
+    const nc = store.cards.length - st.cards0;
+    if (nc > 0) st.events.push({ text: `📜 あたらしい カードが ${nc}まい ずかんに のったよ！` });
+    save();
+    $("resTitle").textContent = st.sugo ? "🎉 いまの じだいに かえって きた！" : "🎉 10もん クリア！";
+    $("resStars").innerHTML = starsHtml(s);
+    $("resText").textContent = `${st.n}もん ちゅう ${st.ok}もん、さいしょで せいかい！`;
+    $("resWrong").innerHTML = st.wrongs.length
+      ? `<p class="center" style="margin:8px 0 0;font-size:15px">もういちど おぼえよう（ぼうけんで また でるよ）</p><div class="wrongs">${st.wrongs.slice(0, 5).map(x => `<div>${x.emo} <b>${plainName(x)}</b>（${x.era.name}）<br>${mk(x.desc)}</div>`).join("")}</div>` : "";
+    $("resEvents").innerHTML = st.events.map(e => `<div class="event${e.up ? " up" : ""}">${e.text}</div>`).join("");
+    $("resSay").textContent = s === 3 ? "すごい！ れきし はかせだね。つぎは もっと むずかしい もんだいが でるかも！"
+      : s === 2 ? "よく がんばったね！ つづけると どんどん レベルが あがるよ。"
+      : "さいごまで できたね！「ずかん」で じだいの じゅんばんを みてみよう。";
+    show("result"); ug ? SFX.up() : SFX.clear();
+  }
+  function toTitle() { clearTimeout(timer); renderTitle(); show("title"); }
+
+  // ===== ボタン =====
+  $("btnAdv").onclick = () => { SFX.tap(); start({}); };
+  $("btnUnits").onclick = () => { SFX.tap(); renderUnits(); };
+  $("btnSugo").onclick = () => { SFX.tap(); start({ unit: SUGO }); };
+  $("btnUnitsBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnHow").onclick = () => { SFX.tap(); show("how"); };
+  $("btnHowBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnUnlockAll").onclick = () => { SFX.tap(); store.unlocked = MAX_GRADE; save(); $("btnUnlockAll").textContent = `🔓 ${MAX_GRADE}ねんせいまで ひらいたよ`; };
+  $("btnSound").onclick = () => { soundOn = !soundOn; store.sound = soundOn; save(); renderTitle(); SFX.tap(); };
+  $("btnZukan").onclick = () => { SFX.tap(); renderZukan(); };
+  $("btnZukanBack").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnQuit").onclick = () => { SFX.tap(); toTitle(); };
+  $("btnAgain").onclick = () => { SFX.tap(); start(st.opt); };
+  $("btnTop").onclick = () => { SFX.tap(); toTitle(); };
+  document.addEventListener("keydown", e => {
+    const on = document.querySelector(".screen.on").id;
+    if (e.key === "Escape") { if (on !== "title") toTitle(); return; }
+    if (on !== "game" || !st) return;
+    if (st.locked) { if (e.key === "Enter") { e.preventDefault(); nextQ(); } return; }
+    const n = Number(e.key), btns = document.querySelectorAll(".choice, .card");
+    if (n >= 1 && n <= btns.length) { e.preventDefault(); btns[n - 1].click(); }
+  });
+
+  renderTitle();
+  // 動作確認用（ゲームの進行には使わない）
+  window.RN = { EDITION, MAX_GRADE, ERAS, IT, UNITS, GRADES, BY_ID, recordResult, unitState, gradeProgress, mk, get state() { return st; }, store,
+    debugShow(unitId, lv) { const u = UNITS.find(x => x.id === unitId); start({ unit: u }); unitState(unitId).lv = lv; st.keys = []; nextQuestion(); } };
+})();
+</script>
+</body>
+</html>
