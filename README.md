@@ -16,6 +16,7 @@
 | ことわざ どうぶつえん（ことわざ・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/kotowaza_zoo/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/kotowaza_zoo/kotowaza_zoo.ipynb) |
 | にっぽん タイムマシン（日本の歴史・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/rekishi_nihon/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/rekishi_nihon/rekishi_nihon.ipynb) |
 | せかい タイムトラベル（世界の歴史・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/rekishi_sekai/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/rekishi_sekai/rekishi_sekai.ipynb) |
+| よみとき たんてい（国語・読解・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/yomitoki_tantei/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/yomitoki_tantei/yomitoki_tantei.ipynb) |
 
 ## Google Colab で遊ぶには
 
