@@ -65,7 +65,9 @@ button:disabled{opacity:.4;cursor:default}
 <tr><td>Z</td><td>子分に指示：ついてこい ⇔ ここを守れ</td></tr>
 <tr><td>V</td><td>合体技（子分がいるとき）：まわりの敵を一気にふき飛ばす</td></tr>
 <tr><td>K</td><td>セーブ（10秒ごとにも自動でセーブ。地形はセーブしません）</td></tr>
+<tr><td>B</td><td>音の切り替え：BGM と効果音 → 効果音だけ → 音なし</td></tr>
 </table>
+<p>体力：4秒ダメージを受けないと、少しずつ回復します（酸素が0のあいだは回復しません）。倒した敵は、しばらくすると遠くにまた出てきます。</p>
 <p>酸素：宇宙・水の中・火星では減ります。地球の地上、宇宙ステーションの中、潜水艦・宇宙船の中で回復。0になると体力が減ります。</p>
 <p>ヤバいやつ：地球（和風の村）・火星（オリンポス山のふもと）・宇宙（ステーションの先）に1体ずつ。体力を2割まで削ると「へとへと」になります。</p>
 </div>
@@ -298,6 +300,76 @@ function particle(x,y,z,c,sp,life,s,grav){if(parts.length>700)return;parts.push(
 function blockBurst(x,y,z,t,n){const c=COL[t]?COL[t].side:[1,1,1];for(let i=0;i<n;i++)particle(x+Math.random(),y+Math.random(),z+Math.random(),c,5,1.0,0.22);}
 function toast(m,s){const el=$('toast');el.textContent=m;el.style.opacity=1;G.toastT=s||2.5;}
 
+// ===================== 音（外部ファイルなし。WebAudio でその場で作る） =====================
+// mode 0=全部ON 1=BGMだけOFF 2=全部OFF。最初の操作（ボタン・キー・クリック）のあとで鳴り始める
+const SNDKEY='blockImpactSound_v1';
+const AU={ctx:null,mode:0,sfx:null,mus:null,nb:null,last:{},n:{},zone:null,step:0,next:0,timer:null};
+try{AU.mode=clamp(+(localStorage.getItem(SNDKEY)||0)|0,0,2);}catch(e){}
+function auGains(){if(!AU.ctx)return;AU.sfx.gain.value=AU.mode<2?0.5:0;AU.mus.gain.value=AU.mode===0?0.16:0;}
+function auInit(){
+  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});return;}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  try{const c=new AC();AU.ctx=c;AU.sfx=c.createGain();AU.sfx.connect(c.destination);AU.mus=c.createGain();AU.mus.connect(c.destination);auGains();
+    const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.nb=b;
+    AU.timer=setInterval(bgmTick,90);}catch(e){AU.ctx=null;}
+}
+function tone(f0,f1,dur,type,vol,delay,dest,at){const c=AU.ctx;if(!c)return;const t=at!==undefined?at:c.currentTime+(delay||0);
+  const o=c.createOscillator(),g=c.createGain();o.type=type||'square';o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.3,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(dest||AU.sfx);o.start(t);o.stop(t+dur+0.03);}
+function noise(dur,vol,freq,delay){const c=AU.ctx;if(!c)return;const t=c.currentTime+(delay||0);const s=c.createBufferSource();s.buffer=AU.nb;s.loop=true;
+  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(freq||1200,t);f.frequency.exponentialRampToValueAtTime(Math.max(60,(freq||1200)*0.15),t+dur);
+  const g=c.createGain();g.gain.setValueAtTime(vol||0.4,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(f);f.connect(g);g.connect(AU.sfx);s.start(t,Math.random()*0.5);s.stop(t+dur+0.03);}
+const SFX={
+  jump:()=>tone(300,620,0.14,'square',0.16),
+  jump2:()=>tone(450,950,0.14,'square',0.14),
+  hit:()=>{noise(0.1,0.4,1800);tone(220,110,0.1,'square',0.18);},
+  brk:()=>noise(0.12,0.35,2600),
+  place:()=>tone(520,520,0.06,'triangle',0.25),
+  fuse:()=>noise(0.45,0.12,6000),
+  boom:r=>{const k=Math.min(1,(r||4)/6);noise(0.45+k*0.7,0.45+0.3*k,700+k*400);tone(90,35,0.5+k*0.5,'sine',0.5);},
+  hurt:()=>tone(420,180,0.18,'sawtooth',0.16),
+  die:()=>[523,392,330,262].forEach((f,i)=>tone(f,f,0.18,'square',0.15,i*0.16)),
+  defeat:()=>{tone(988,988,0.07,'square',0.13);tone(1319,1319,0.18,'square',0.13,0.07);},
+  stomp:()=>tone(200,800,0.12,'square',0.16),
+  tired:()=>[392,523,659].forEach((f,i)=>tone(f,f,0.12,'triangle',0.22,i*0.1)),
+  scout:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,f,0.14,'square',0.14,i*0.1)),
+  board:()=>tone(200,500,0.25,'triangle',0.2),
+  off:()=>tone(500,200,0.2,'triangle',0.18),
+  warp:()=>{tone(200,1600,0.8,'sawtooth',0.1);noise(0.8,0.15,3000);},
+  impact:()=>{noise(2.5,0.8,1500);tone(60,25,2.5,'sine',0.7);tone(120,30,2,'sawtooth',0.18);},
+  planet:()=>[262,330,392,523,659,784].forEach((f,i)=>tone(f,f,0.3,'triangle',0.18,i*0.12)),
+  combo:()=>{tone(150,900,0.5,'sawtooth',0.14);noise(0.6,0.35,2000,0.1);},
+  gup:c=>{noise(0.6+c*0.4,0.6,900);tone(80,30,0.8,'sine',0.6);},
+  suit:()=>tone(700,900,0.1,'sine',0.2),
+  alarm:()=>{tone(880,880,0.08,'square',0.1);tone(880,880,0.08,'square',0.1,0.15);},
+  heal:()=>tone(660,990,0.12,'sine',0.12),
+  ui:()=>tone(660,660,0.05,'triangle',0.15),
+};
+// n は鳴らした回数（テスト用。音が出ない環境でも数える）。同じ音は 50ms に1回まで（TNT の連鎖で割れないように）
+function sfx(name,a){AU.n[name]=(AU.n[name]||0)+1;if(!AU.ctx||AU.mode===2)return;const now=performance.now();if(AU.last[name]&&now-AU.last[name]<50)return;AU.last[name]=now;try{SFX[name](a);}catch(e){}}
+// BGM：ゾーンごとに 8分音符の16〜32ステップをくり返す（数字は MIDI の音の高さ、0 は休み）
+const BGM={
+  earth:{bpm:132,wave:'square',len:0.8,bass:[48,0,55,0,52,0,55,0,45,0,52,0,50,0,55,0],
+    mel:[72,0,76,79,0,76,72,0,74,0,77,81,0,79,77,0,76,0,79,84,0,81,79,0,77,76,74,0,72,0,0,0]},
+  space:{bpm:84,wave:'sine',len:1.8,bass:[45,0,0,0,52,0,0,0,41,0,0,0,48,0,0,0],
+    mel:[69,72,76,72,69,72,76,79,65,69,72,69,67,71,74,71]},
+  mars:{bpm:112,wave:'sawtooth',len:0.7,bass:[38,38,0,38,45,0,38,0,36,36,0,36,43,0,41,0],
+    mel:[62,0,65,0,69,67,65,0,62,0,60,62,0,0,57,0,62,0,65,0,69,72,70,69,67,0,65,0,62,0,0,0]},
+};
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function bgmTick(){
+  const c=AU.ctx;if(!c)return;const z=G.running?G.zone:null;const pat=BGM[z];
+  if(!pat){AU.zone=null;return;}
+  if(AU.zone!==z||AU.next<c.currentTime-0.5){AU.zone=z;AU.step=0;AU.next=c.currentTime+0.1;}
+  const sd=60/pat.bpm/2;
+  while(AU.next<c.currentTime+0.3){const i=AU.step,b=pat.bass[i%pat.bass.length],m=pat.mel[i%pat.mel.length];
+    if(AU.mode===0){if(b)tone(mf(b),0,sd*0.9,'triangle',0.5,0,AU.mus,AU.next);if(m)tone(mf(m),0,sd*pat.len,pat.wave,pat.wave==='sawtooth'?0.12:0.2,0,AU.mus,AU.next);}
+    AU.step++;AU.next+=sd;}
+}
+function toggleSound(){AU.mode=(AU.mode+1)%3;try{localStorage.setItem(SNDKEY,String(AU.mode));}catch(e){}auGains();
+  toast(['音：BGM と効果音 ON','音：BGM OFF（効果音だけ）','音：ぜんぶ OFF'][AU.mode],1.4);if(AU.mode<2)sfx('ui');}
+
 function igniteTNT(x,y,z,fuse){if(tnts.some(t=>t.x===x&&t.y===y&&t.z===z))return;tnts.push({x,y,z,t:fuse});}
 function explode(cx,cy,cz,R,opt){
   opt=opt||{};let burst=0;
@@ -313,20 +385,20 @@ function explode(cx,cy,cz,R,opt){
   const RR=R*1.7;
   for(const e of enemies){if(!e.alive||e===opt.skip)continue;const d=Math.hypot(e.x-cx,e.y+e.h/2-cy,e.z-cz);if(d<RR){const k=(e.x-cx)/(d||1),q=(e.z-cz)/(d||1);const dm=opt.dmg!==undefined?opt.dmg:(e.boss?8:99);if(dm>0){damageEnemy(e,dm,k,q);e.vy=Math.max(e.vy,8);}}}
   if(!opt.safe){const d=Math.hypot(P.x-cx,P.y+0.9-cy,P.z-cz);if(d<RR&&!P.riding){hurt(28*(1-d/RR));P.vx+=(P.x-cx)/(d||1)*10;P.vz+=(P.z-cz)/(d||1)*10;P.vy=Math.max(P.vy,9);}}
-  G.shake=Math.max(G.shake,Math.min(2.5,R*0.18));
+  G.shake=Math.max(G.shake,Math.min(2.5,R*0.18));sfx('boom',R);
 }
 function updateTNT(dt){
   for(let i=tnts.length-1;i>=0;i--){const t=tnts[i];t.t-=dt;
     if(t.t<=0){tnts.splice(i,1);if(get(t.x,t.y,t.z)===B.TNT){set(t.x,t.y,t.z,0);explode(t.x+0.5,t.y+0.5,t.z+0.5,4.5);}}}
 }
-function hurt(a){if(P.dead>0||P.inv>0||a<=0)return;P.hp-=a;P.inv=0.8;if(P.hp<=0)die();}
-function die(){P.hp=0;P.dead=2.2;P.riding=null;toast('やられた…！ 少しして復活します');for(let i=0;i<30;i++)particle(P.x,P.y+1,P.z,[0.3,0.8,0.4],6,1.2,0.25);}
+function hurt(a){if(P.dead>0||P.inv>0||a<=0)return;P.hp-=a;P.inv=0.8;G.calm=0;if(P.hp<=0)die();else sfx('hurt');}
+function die(){P.hp=0;P.dead=2.2;P.riding=null;sfx('die');toast('やられた…！ 少しして復活します');for(let i=0;i<30;i++)particle(P.x,P.y+1,P.z,[0.3,0.8,0.4],6,1.2,0.25);}
 function respawn(){P.hp=100;P.o2=100;P.x=G.spawn[0];P.y=G.spawn[1];P.z=G.spawn[2];P.vx=P.vy=P.vz=0;P.inv=2;
   if(hitsAt(P,P.x,P.y,P.z))P.y=topY(P.x,P.z);}
 function damageEnemy(e,a,kx,kz){
   if(!e.alive)return;e.flash=0.2;e.vx+=(kx||0)*5;e.vz+=(kz||0)*5;
-  if(e.boss){if(e.tired)return;e.hp-=a;if(e.hp<=e.max*0.2){e.hp=Math.max(1,Math.ceil(e.max*0.2));e.tired=true;e.vx=e.vz=0;toast(KIND[e.kind].name+'はへとへとだ！\n近づいて C でスカウト！',3.5);}}
-  else{e.hp-=a;if(e.hp<=0){e.alive=false;S.defeated++;for(let i=0;i<16;i++)particle(e.x,e.y+0.5,e.z,[1,0.9,0.3],6,0.8,0.2);}}
+  if(e.boss){if(e.tired)return;e.hp-=a;if(e.hp<=e.max*0.2){e.hp=Math.max(1,Math.ceil(e.max*0.2));e.tired=true;e.vx=e.vz=0;toast(KIND[e.kind].name+'はへとへとだ！\n近づいて C でスカウト！',3.5);sfx('tired');}}
+  else{e.hp-=a;if(e.hp<=0){e.alive=false;S.defeated++;sfx('defeat');for(let i=0;i<16;i++)particle(e.x,e.y+0.5,e.z,[1,0.9,0.3],6,0.8,0.2);}}
 }
 
 // ===================== アクション =====================
@@ -356,17 +428,17 @@ function enemyInFront(range){
     if(d>0.6&&(dx*fx+dz*fz)/d<0.25)continue;if(d<bd){bd=d;best=e;}}return best;}
 function punch(){
   if(P.dead>0||P.riding)return;P.punch=0.22;
-  const e=enemyInFront(2.6);if(e){const d=Math.hypot(e.x-P.x,e.z-P.z)||1;damageEnemy(e,e.boss?2:1,(e.x-P.x)/d,(e.z-P.z)/d);for(let i=0;i<6;i++)particle(e.x,e.y+e.h/2,e.z,[1,1,0.6],4,0.4,0.15);return;}
+  const e=enemyInFront(2.6);if(e){const d=Math.hypot(e.x-P.x,e.z-P.z)||1;damageEnemy(e,e.boss?3:1,(e.x-P.x)/d,(e.z-P.z)/d);sfx('hit');for(let i=0;i<6;i++)particle(e.x,e.y+e.h/2,e.z,[1,1,0.6],4,0.4,0.15);return;}
   const t=G.target;if(!t)return;
   if(t.b===B.BED){toast('かたすぎてこわせない！（岩盤）',1.2);return;}
-  if(t.b===B.TNT){igniteTNT(t.x,t.y,t.z,1.2);toast('TNT に点火！ にげろ！',1.2);return;}
-  set(t.x,t.y,t.z,0);blockBurst(t.x,t.y,t.z,t.b,8);
+  if(t.b===B.TNT){igniteTNT(t.x,t.y,t.z,1.2);sfx('fuse');toast('TNT に点火！ にげろ！',1.2);return;}
+  set(t.x,t.y,t.z,0);blockBurst(t.x,t.y,t.z,t.b,8);sfx('brk');
 }
 function placeCell(){const t=G.target;if(!t)return null;const x=t.x+t.n[0],y=t.y+t.n[1],z=t.z+t.n[2];
   if(x<0||y<0||z<0||x>=WX||y>=WY||z>=WZ)return null;const c=get(x,y,z);if(c!==0&&c!==B.WATER)return null;
   const hw=P.w/2;if(x+1>P.x-hw&&x<P.x+hw&&z+1>P.z-hw&&z<P.z+hw&&y+1>P.y&&y<P.y+P.h)return null;return[x,y,z];}
-function place(type){if(P.dead>0||P.riding)return false;const c=placeCell();if(!c)return false;set(c[0],c[1],c[2],type);return c;}
-function placeTNT(){const c=place(B.TNT);if(c){igniteTNT(c[0],c[1],c[2],3);toast('TNT 設置！ 3秒後にドカン',1.2);}}
+function place(type){if(P.dead>0||P.riding)return false;const c=placeCell();if(!c)return false;set(c[0],c[1],c[2],type);sfx('place');return c;}
+function placeTNT(){const c=place(B.TNT);if(c){igniteTNT(c[0],c[1],c[2],3);sfx('fuse');toast('TNT 設置！ 3秒後にドカン',1.2);}}
 function gupunch(c){
   G.charging=false;if(G.gupCd>0||P.dead>0||P.riding)return;
   G.gupCd=1.5;const dx=-Math.sin(cam.yaw),dz=-Math.cos(cam.yaw);
@@ -378,12 +450,12 @@ function gupunch(c){
         W[IX(x,y,z)]=0;markDirty(x,z);if(pc<160&&Math.random()<0.08){pc++;particle(x+0.5,y+0.5,z+0.5,COL[t]?COL[t].side:[1,1,1],9,1.6,0.4);}}}}
   for(const e of enemies){if(!e.alive)continue;const rx=e.x-P.x,rz=e.z-P.z,along=rx*dx+rz*dz;if(along<0||along>L+1)continue;const perp=Math.abs(rx*dz-rz*dx);
     if(perp<w+1.2+e.w/2)damageEnemy(e,e.boss?8:99,dx,dz);}
-  G.shake=Math.max(G.shake,0.8+c);toast(c>1.2?'ヤバいグーパンチ！！！ 大地がまっぷたつ！':'ヤバいグーパンチ！',1.6);
+  G.shake=Math.max(G.shake,0.8+c);sfx('gup',c);toast(c>1.2?'ヤバいグーパンチ！！！ 大地がまっぷたつ！':'ヤバいグーパンチ！',1.6);
 }
 function impact(){
   if(G.impactT>0)return;if(G.impactCd>0){toast('インパクト爆弾は充電中… あと'+Math.ceil(G.impactCd)+'秒',1.2);return;}
   if(P.riding&&P.riding.type!=='ship')P.riding=null;
-  G.impactCd=12;G.impactT=4;G.flash=1;G.shake=3;S.impacts++;
+  G.impactCd=12;G.impactT=4;G.flash=1;G.shake=3;S.impacts++;sfx('impact');
   const cx=P.x,cy=P.y,cz=P.z,R=36;
   for(let y=0;y<WY;y++)for(let z=0;z<WZ;z++)for(let x=0;x<WX;x++){const dd=(x+0.5-cx)**2+(y+0.5-cy)**2+(z+0.5-cz)**2;if(dd<=R*R)W[IX(x,y,z)]=0;}
   tnts=[];buildAll();
@@ -397,17 +469,17 @@ function newPlanet(){
   S.seed[G.zone]=Math.floor(Math.random()*1e6)+2;
   const base=G.zone==='earth'?'地球':G.zone==='mars'?'火星':'宇宙';
   S.names[G.zone]=G.zone==='space'?'新しい宇宙':(NM[Math.floor(Math.random()*NM.length)]+'（新しい'+base+'）');
-  enterZone(G.zone);G.flash=0.8;toast('新しい星「'+S.names[G.zone]+'」が生まれた！',3.5);
+  enterZone(G.zone);G.flash=0.8;sfx('planet');toast('新しい星「'+S.names[G.zone]+'」が生まれた！',3.5);
 }
-function toggleSuit(){if(P.riding)return;P.suit=!P.suit;toast(P.suit?'宇宙服を着た（酸素が長もち）':'宇宙服を脱いだ',1.4);}
+function toggleSuit(){if(P.riding)return;P.suit=!P.suit;sfx('suit');toast(P.suit?'宇宙服を着た（酸素が長もち）':'宇宙服を脱いだ',1.4);}
 function nearestVehicle(r){let b=null,bd=r;for(const v of vehicles){if(v===P.riding)continue;const d=Math.hypot(v.x-P.x,v.y+v.h/2-(P.y+0.9),v.z-P.z);if(d<bd){bd=d;b=v;}}return b;}
 function board(){
   if(P.dead>0)return;
   if(P.riding){const v=P.riding;const offs=[[1.8,0],[-1.8,0],[0,1.8],[0,-1.8],[2.6,0],[-2.6,0]];P.riding=null;let ok=false;
     for(const o of offs){const x=v.x+o[0],z=v.z+o[1];if(!hitsAt(P,x,v.y,z)){P.x=x;P.z=z;P.y=v.y;ok=true;break;}}
-    if(!ok){P.x=v.x;P.z=v.z;P.y=v.y+v.h+0.1;}P.vx=P.vy=P.vz=0;toast(VEH[v.type].name+'から降りた',1.2);return;}
+    if(!ok){P.x=v.x;P.z=v.z;P.y=v.y+v.h+0.1;}P.vx=P.vy=P.vz=0;sfx('off');toast(VEH[v.type].name+'から降りた',1.2);return;}
   const v=nearestVehicle(3.8);if(!v){toast('近くに乗り物がない',1.0);return;}
-  P.riding=v;v.vx=v.vy=v.vz=0;toast(VEH[v.type].name+'に乗った！'+(v.type==='ship'?' 高度95まで上がると宇宙へ':''),2);
+  P.riding=v;v.vx=v.vy=v.vz=0;sfx('board');toast(VEH[v.type].name+'に乗った！'+(v.type==='ship'?' 高度95まで上がると宇宙へ':''),2);
 }
 function scout(){
   let b=null,bd=5;for(const e of enemies){if(e.alive&&e.boss&&e.tired){const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<bd){bd=d;b=e;}}}
@@ -415,26 +487,26 @@ function scout(){
   if(minions.length>=3){toast('子分は3体までです',1.4);return false;}
   b.alive=false;S.scouted[b.kind]=true;minions.push(mkMinion(b.kind,b.x,b.y,b.z));
   for(let i=0;i<40;i++)particle(b.x,b.y+1.5,b.z,[1,0.85,0.2],7,1.2,0.25);
-  toast(KIND[b.kind].name+'が子分になった！',3);save();return true;
+  sfx('scout');toast(KIND[b.kind].name+'が子分になった！',3);save();return true;
 }
 function toggleCmd(){if(!minions.length){toast('子分がいない',1);return;}G.cmd=G.cmd==='follow'?'guard':'follow';
-  for(const m of minions)m.guard=[m.x,m.y,m.z];toast(G.cmd==='follow'?'子分たち「ついていきます！」':'子分たち「ここを守ります！」',1.6);}
+  for(const m of minions)m.guard=[m.x,m.y,m.z];sfx('ui');toast(G.cmd==='follow'?'子分たち「ついていきます！」':'子分たち「ここを守ります！」',1.6);}
 function combo(){
   if(!minions.length){toast('合体技には子分が必要',1.2);return;}if(G.comboCd>0)return;
   G.comboCd=8;const R=10+4*minions.length;
   for(const e of enemies){if(!e.alive)continue;const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<R)damageEnemy(e,6+2*minions.length,(e.x-P.x)/(d||1),(e.z-P.z)/(d||1));}
   for(let i=0;i<120;i++){const a=i/120*6.28;parts.push({x:P.x,y:P.y+1,z:P.z,vx:Math.cos(a)*R*1.4,vy:1,vz:Math.sin(a)*R*1.4,c:[1,0.9,0.3],life:0.7,s:0.4,g:0});}
   for(const m of minions)for(let i=0;i<12;i++)particle(m.x,m.y+1,m.z,[1,0.5,0.9],6,0.8,0.25);
-  G.shake=Math.max(G.shake,1);toast('合体技・子分インパクトウェーブ！！',1.8);
+  G.shake=Math.max(G.shake,1);sfx('combo');toast('合体技・子分インパクトウェーブ！！',1.8);
 }
 function jump(){
   if(P.dead>0||P.riding)return;const Z=ZONES[G.zone];
   if(G.zone==='space'&&P.suit)return;
   if(P.inWater){P.vy=Math.max(P.vy,5);return;}
-  if(P.onGround){P.vy=Z.jump;P.jumps=1;}
-  else if(P.jumps<2){P.vy=Z.jump*0.9;P.jumps=2;for(let i=0;i<10;i++)particle(P.x,P.y,P.z,[1,1,1],3,0.4,0.15,0.2);}
+  if(P.onGround){P.vy=Z.jump;P.jumps=1;sfx('jump');}
+  else if(P.jumps<2){P.vy=Z.jump*0.9;P.jumps=2;sfx('jump2');for(let i=0;i<10;i++)particle(P.x,P.y,P.z,[1,1,1],3,0.4,0.15,0.2);}
 }
-function travelKey(z){if(!(P.riding&&P.riding.type==='ship'&&G.zone==='space'))return;G.flash=0.7;enterZone(z);toast(S.names[z]+'に到着！',2.5);}
+function travelKey(z){if(!(P.riding&&P.riding.type==='ship'&&G.zone==='space'))return;G.flash=0.7;enterZone(z);sfx('warp');toast(S.names[z]+'に到着！',2.5);}
 
 // ===================== 更新 =====================
 const ZONES={
@@ -480,7 +552,7 @@ function drive(dt,mx,mz,up){
   v.spin+=dt*30;
   P.x=v.x;P.y=v.y;P.z=v.z;P.vx=P.vy=P.vz=0;P.inWater=false;P.headWater=false;
   if(v.type==='ship'&&(Math.abs(v.vx)+Math.abs(v.vz)+Math.abs(v.vy))>2&&parts.length<500)particle(v.x+Math.sin(v.yaw)*1.6,v.y+0.9,v.z+Math.cos(v.yaw)*1.6,[1,0.6,0.2],1.5,0.4,0.3,0);
-  if(v.type==='ship'&&G.zone!=='space'&&v.y>95){G.flash=0.7;enterZone('space');toast('宇宙に出た！\nM＝火星へ　N＝地球へ',3.5);}
+  if(v.type==='ship'&&G.zone!=='space'&&v.y>95){G.flash=0.7;enterZone('space');sfx('warp');toast('宇宙に出た！\nM＝火星へ　N＝地球へ',3.5);}
   if(v.type==='ship'&&G.zone==='space'&&v.y<-25){v.y=40;}
 }
 function updateO2(dt){
@@ -491,12 +563,13 @@ function updateO2(dt){
   else if(G.zone==='mars')rate=P.suit?10:-2.5;
   else rate=25;
   G.o2rate=rate;P.o2=clamp(P.o2+rate*dt,0,100);
+  G.alarmT=(G.alarmT||0)-dt;if(P.o2<30&&rate<0&&G.alarmT<=0){G.alarmT=1.5;sfx('alarm');}
   if(P.o2<=0){P.hp-=12*dt;if(P.hp<=0)die();}
 }
 function stompCheck(e){
   if(P.dead>0||P.riding||!e.alive)return false;
   const hx=Math.abs(P.x-e.x)<(P.w+e.w)/2,hz=Math.abs(P.z-e.z)<(P.w+e.w)/2;if(!hx||!hz)return false;
-  if(P.vy<0&&P.y>e.y+e.h*0.55&&P.y<=e.y+e.h+0.35){damageEnemy(e,e.boss?3:99,0,0);P.vy=11;P.jumps=1;for(let i=0;i<10;i++)particle(e.x,e.y+e.h,e.z,[1,1,1],4,0.5,0.18);return true;}
+  if(P.vy<0&&P.y>e.y+e.h*0.55&&P.y<=e.y+e.h+0.35){sfx('stomp');damageEnemy(e,e.boss?3:99,0,0);P.vy=11;P.jumps=1;for(let i=0;i<10;i++)particle(e.x,e.y+e.h,e.z,[1,1,1],4,0.5,0.18);return true;}
   if(P.y<e.y+e.h&&P.y+P.h>e.y&&!e.tired){hurt(e.boss?15:10);const d=Math.hypot(P.x-e.x,P.z-e.z)||1;P.vx=(P.x-e.x)/d*9;P.vz=(P.z-e.z)/d*9;P.vy=5;}
   return false;
 }
@@ -554,12 +627,29 @@ function updateParticles(dt){
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue;}
     p.vy-=g*p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const dr=Math.max(0,1-1.5*dt);p.vx*=dr;p.vz*=dr;}
 }
+// 体力の自然回復：4秒ダメージなし・酸素あり・生きているとき、毎秒4
+function updateHeal(dt){
+  G.calm=(G.calm||0)+dt;if(P.dead>0||P.o2<=0||P.hp>=100||G.calm<4)return;
+  const was=P.hp;P.hp=Math.min(100,P.hp+4*dt);if(was<100&&P.hp>=100)sfx('heal');
+}
+// 小さい敵の補充：生きている数が少ないとき、20秒ごとに1体、プレイヤーから離れた場所に出す（ボスは出さない）
+const SMALL={earth:'goron',mars:'dani',space:'kurage'};
+function updateRespawn(dt){
+  G.respT=(G.respT===undefined?20:G.respT)-dt;if(G.respT>0)return;G.respT=20;
+  const kind=SMALL[G.zone];if(!kind)return;
+  if(enemies.filter(e=>e.alive&&!e.boss).length>=4)return;
+  for(let k=0;k<40;k++){const x=6+Math.floor(Math.random()*116),z=6+Math.floor(Math.random()*116);
+    if(Math.hypot(x-P.x,z-P.z)<24)continue;
+    if(kind==='kurage'){enemies.push(mkEnt(kind,x+0.5,18+Math.random()*30,z+0.5));return true;}
+    const y=topY(x,z);if(y<=1||(G.zone==='earth'&&y-1<=G.sea))continue;
+    enemies.push(mkEnt(kind,x+0.5,y,z+0.5));return true;}
+}
 function step(dt){
   G.time+=dt;
   if(P.dead>0){P.dead-=dt;if(P.dead<=0)respawn();}else updatePlayer(dt);
   P.inv=Math.max(0,P.inv-dt);P.punch=Math.max(0,P.punch-dt);
   if(G.charging)G.charge=Math.min(1.5,G.charge+dt);
-  updateTNT(dt);updateEnemies(dt);updateMinions(dt);updateParticles(dt);updateO2(dt);
+  updateTNT(dt);updateEnemies(dt);updateMinions(dt);updateParticles(dt);updateO2(dt);updateHeal(dt);updateRespawn(dt);
   G.impactCd=Math.max(0,G.impactCd-dt);G.gupCd=Math.max(0,G.gupCd-dt);G.comboCd=Math.max(0,G.comboCd-dt);
   if(G.impactT>0){G.impactT-=dt;if(G.impactT<=0)newPlanet();}
   G.flash=Math.max(0,G.flash-dt*0.8);G.shake=Math.max(0,G.shake-dt*1.6);
@@ -783,6 +873,7 @@ document.addEventListener('pointerlockchange',()=>{G.locked=document.pointerLock
 let drag=null;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousedown',e=>{
+  auInit();
   if(!G.running)return;
   if(!G.locked){drag={x:e.clientX,y:e.clientY,b:e.button,moved:0};requestLock();return;}
   if(e.button===0)punch();else if(e.button===2)place(HOT[G.sel]);
@@ -794,6 +885,7 @@ window.addEventListener('mousemove',e=>{
 });
 cv.addEventListener('wheel',e=>{if(!G.running)return;G.sel=(G.sel+(e.deltaY>0?1:-1)+HOT.length)%HOT.length;buildHot();e.preventDefault();},{passive:false});
 window.addEventListener('keydown',e=>{
+  auInit();
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(!G.running)return;
   const first=!keys[e.code];keys[e.code]=true;if(!first)return;
@@ -811,6 +903,7 @@ window.addEventListener('keydown',e=>{
   else if(c==='KeyM')travelKey('mars');
   else if(c==='KeyN')travelKey('earth');
   else if(c==='KeyK'){save();toast('セーブしました',1);}
+  else if(c==='KeyB')toggleSound();
   else if(c==='KeyH'){const h=$('help');h.style.display=h.style.display==='block'?'none':'block';}
 });
 window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyF'&&G.charging)gupunch(G.charge);});
@@ -828,12 +921,12 @@ function frame(now){
 if(gl){
   initGL();
   generate('earth');P.x=G.spawn[0];P.y=G.spawn[1];P.z=G.spawn[2];
-  $('bNew').onclick=()=>{newGame();requestLock();};
-  $('bCont').onclick=()=>{continueGame();requestLock();};
+  $('bNew').onclick=()=>{auInit();newGame();requestLock();};
+  $('bCont').onclick=()=>{auInit();continueGame();requestLock();};
   if(loadSave())$('bCont').disabled=false;
   requestAnimationFrame(frame);
 }
 // テスト用の窓口
-window.BI={G,S,P,cam,keys,get,set,W,igniteTNT,hurt,newPlanet,render,camState,step:dt=>{step(dt);render();updateHUD();},newGame,continueGame,explode,gupunch,impact,enterZone,board,scout,combo,toggleSuit,toggleCmd,placeTNT,punch,jump,damageEnemy,travelKey,save,loadSave,
+window.BI={G,S,P,cam,keys,get,set,W,igniteTNT,hurt,newPlanet,render,camState,step:dt=>{step(dt);render();updateHUD();},newGame,continueGame,explode,gupunch,impact,enterZone,board,scout,combo,toggleSuit,toggleCmd,placeTNT,punch,jump,damageEnemy,travelKey,save,loadSave,AU,sfx,auInit,toggleSound,updateRespawn,bgmTick,
   enemies:()=>enemies,minions:()=>minions,vehicles:()=>vehicles,tnts:()=>tnts,count:t=>{let n=0;for(let i=0;i<W.length;i++)if(W[i]===t)n++;return n;},solidCount:()=>{let n=0;for(let i=0;i<W.length;i++)if(W[i]&&W[i]!==5)n++;return n;}};
 </script></body></html>
