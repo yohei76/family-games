@@ -21,6 +21,8 @@
 | もりの キャンプ ずかん（キャンプ・アウトドア・小学生〜大人） | [あそぶ](https://yohei76.github.io/family-games/mori_camp/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/mori_camp/mori_camp.ipynb) |
 | ずけい パズル こうぼう（算数・図形・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/zukei_kobo/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/zukei_kobo/zukei_kobo.ipynb) |
 | ふしぎ りか けんきゅうじょ（理科・小学1〜3年生） | [あそぶ](https://yohei76.github.io/family-games/rika_lab/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/rika_lab/rika_lab.ipynb) |
+| えいけんクエスト 5級（英検®5級対策・小学生〜中学1年生） | [あそぶ](https://yohei76.github.io/family-games/eiken5/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/eiken5/eiken5.ipynb) |
+| えいけんクエスト 4級（英検®4級対策・小学校高学年〜中学2年生） | [あそぶ](https://yohei76.github.io/family-games/eiken4/) | [Colab で開く](https://colab.research.google.com/github/yohei76/family-games/blob/main/eiken4/eiken4.ipynb) |
 
 ## Google Colab で遊ぶには
 
